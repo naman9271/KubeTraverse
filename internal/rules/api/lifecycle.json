@@ -1,0 +1,817 @@
+{
+  "source": "k8s.io/api v0.38.0 lifecycle markers, supplemented from the Kubernetes deprecated API migration guide",
+  "entries": [
+    {
+      "group": "",
+      "version": "v1",
+      "kind": "ComponentStatus",
+      "introduced": "1.0",
+      "deprecated": "1.19"
+    },
+    {
+      "group": "",
+      "version": "v1",
+      "kind": "Endpoints",
+      "introduced": "1.0",
+      "deprecated": "1.33",
+      "replacement": "discovery.k8s.io/v1/EndpointSlice"
+    },
+    {
+      "group": "admissionregistration.k8s.io",
+      "version": "v1alpha1",
+      "kind": "MutatingAdmissionPolicy",
+      "introduced": "1.32",
+      "deprecated": "1.35",
+      "replacement": "admissionregistration.k8s.io/v1/MutatingAdmissionPolicy"
+    },
+    {
+      "group": "admissionregistration.k8s.io",
+      "version": "v1alpha1",
+      "kind": "MutatingAdmissionPolicyBinding",
+      "introduced": "1.32",
+      "deprecated": "1.35",
+      "replacement": "admissionregistration.k8s.io/v1/MutatingAdmissionPolicyBinding"
+    },
+    {
+      "group": "admissionregistration.k8s.io",
+      "version": "v1alpha1",
+      "kind": "ValidatingAdmissionPolicy",
+      "introduced": "1.26",
+      "deprecated": "1.29",
+      "removed": "1.32",
+      "replacement": "admissionregistration.k8s.io/v1/ValidatingAdmissionPolicy"
+    },
+    {
+      "group": "admissionregistration.k8s.io",
+      "version": "v1alpha1",
+      "kind": "ValidatingAdmissionPolicyBinding",
+      "introduced": "1.26",
+      "deprecated": "1.29",
+      "removed": "1.32",
+      "replacement": "admissionregistration.k8s.io/v1/ValidatingAdmissionPolicyBinding"
+    },
+    {
+      "group": "admissionregistration.k8s.io",
+      "version": "v1beta1",
+      "kind": "MutatingAdmissionPolicy",
+      "introduced": "1.34",
+      "deprecated": "1.37",
+      "removed": "1.40",
+      "replacement": "admissionregistration.k8s.io/v1/MutatingAdmissionPolicy"
+    },
+    {
+      "group": "admissionregistration.k8s.io",
+      "version": "v1beta1",
+      "kind": "MutatingAdmissionPolicyBinding",
+      "introduced": "1.34",
+      "deprecated": "1.37",
+      "removed": "1.40",
+      "replacement": "admissionregistration.k8s.io/v1/MutatingAdmissionPolicyBinding"
+    },
+    {
+      "group": "admissionregistration.k8s.io",
+      "version": "v1beta1",
+      "kind": "MutatingWebhookConfiguration",
+      "introduced": "1.9",
+      "deprecated": "1.16",
+      "removed": "1.22",
+      "replacement": "admissionregistration.k8s.io/v1/MutatingWebhookConfiguration"
+    },
+    {
+      "group": "admissionregistration.k8s.io",
+      "version": "v1beta1",
+      "kind": "ValidatingAdmissionPolicy",
+      "introduced": "1.28",
+      "deprecated": "1.31",
+      "removed": "1.34"
+    },
+    {
+      "group": "admissionregistration.k8s.io",
+      "version": "v1beta1",
+      "kind": "ValidatingAdmissionPolicyBinding",
+      "introduced": "1.28",
+      "deprecated": "1.31",
+      "removed": "1.34"
+    },
+    {
+      "group": "admissionregistration.k8s.io",
+      "version": "v1beta1",
+      "kind": "ValidatingWebhookConfiguration",
+      "introduced": "1.9",
+      "deprecated": "1.16",
+      "removed": "1.22",
+      "replacement": "admissionregistration.k8s.io/v1/ValidatingWebhookConfiguration"
+    },
+    {
+      "group": "apiextensions.k8s.io",
+      "version": "v1beta1",
+      "kind": "CustomResourceDefinition",
+      "deprecated": "1.16",
+      "removed": "1.22",
+      "replacement": "apiextensions.k8s.io/v1/CustomResourceDefinition",
+      "supplemented": true
+    },
+    {
+      "group": "apiregistration.k8s.io",
+      "version": "v1beta1",
+      "kind": "APIService",
+      "deprecated": "1.19",
+      "removed": "1.22",
+      "replacement": "apiregistration.k8s.io/v1/APIService",
+      "supplemented": true
+    },
+    {
+      "group": "apps",
+      "version": "v1beta1",
+      "kind": "ControllerRevision",
+      "introduced": "1.7",
+      "deprecated": "1.8",
+      "removed": "1.16",
+      "replacement": "apps/v1/ControllerRevision"
+    },
+    {
+      "group": "apps",
+      "version": "v1beta1",
+      "kind": "Deployment",
+      "introduced": "1.6",
+      "deprecated": "1.8",
+      "removed": "1.16",
+      "replacement": "apps/v1/Deployment"
+    },
+    {
+      "group": "apps",
+      "version": "v1beta1",
+      "kind": "DeploymentRollback",
+      "introduced": "1.6",
+      "deprecated": "1.8",
+      "removed": "1.16",
+      "replacement": "apps/v1/DeploymentRollback"
+    },
+    {
+      "group": "apps",
+      "version": "v1beta1",
+      "kind": "Scale",
+      "introduced": "1.6",
+      "deprecated": "1.8",
+      "removed": "1.16",
+      "replacement": "autoscaling/v1/Scale"
+    },
+    {
+      "group": "apps",
+      "version": "v1beta1",
+      "kind": "StatefulSet",
+      "introduced": "1.5",
+      "deprecated": "1.8",
+      "removed": "1.16",
+      "replacement": "apps/v1/StatefulSet"
+    },
+    {
+      "group": "apps",
+      "version": "v1beta2",
+      "kind": "ControllerRevision",
+      "introduced": "1.8",
+      "deprecated": "1.9",
+      "removed": "1.16",
+      "replacement": "apps/v1/ControllerRevision"
+    },
+    {
+      "group": "apps",
+      "version": "v1beta2",
+      "kind": "DaemonSet",
+      "introduced": "1.8",
+      "deprecated": "1.9",
+      "removed": "1.16",
+      "replacement": "apps/v1/DaemonSet"
+    },
+    {
+      "group": "apps",
+      "version": "v1beta2",
+      "kind": "Deployment",
+      "introduced": "1.8",
+      "deprecated": "1.9",
+      "removed": "1.16",
+      "replacement": "apps/v1/Deployment"
+    },
+    {
+      "group": "apps",
+      "version": "v1beta2",
+      "kind": "ReplicaSet",
+      "introduced": "1.8",
+      "deprecated": "1.9",
+      "removed": "1.16",
+      "replacement": "apps/v1/ReplicaSet"
+    },
+    {
+      "group": "apps",
+      "version": "v1beta2",
+      "kind": "Scale",
+      "introduced": "1.8",
+      "deprecated": "1.9",
+      "removed": "1.16",
+      "replacement": "autoscaling/v1/Scale"
+    },
+    {
+      "group": "apps",
+      "version": "v1beta2",
+      "kind": "StatefulSet",
+      "introduced": "1.8",
+      "deprecated": "1.9",
+      "removed": "1.16",
+      "replacement": "apps/v1/StatefulSet"
+    },
+    {
+      "group": "authentication.k8s.io",
+      "version": "v1alpha1",
+      "kind": "SelfSubjectReview",
+      "introduced": "1.26",
+      "deprecated": "1.29",
+      "removed": "1.32",
+      "replacement": "authentication.k8s.io/v1/SelfSubjectReview"
+    },
+    {
+      "group": "authentication.k8s.io",
+      "version": "v1beta1",
+      "kind": "SelfSubjectReview",
+      "introduced": "1.27",
+      "deprecated": "1.30",
+      "removed": "1.33"
+    },
+    {
+      "group": "authentication.k8s.io",
+      "version": "v1beta1",
+      "kind": "TokenReview",
+      "introduced": "1.4",
+      "deprecated": "1.19",
+      "removed": "1.22",
+      "replacement": "authentication.k8s.io/v1/TokenReview"
+    },
+    {
+      "group": "authorization.k8s.io",
+      "version": "v1beta1",
+      "kind": "LocalSubjectAccessReview",
+      "introduced": "1.2",
+      "deprecated": "1.19",
+      "removed": "1.22",
+      "replacement": "authorization.k8s.io/v1/LocalSubjectAccessReview"
+    },
+    {
+      "group": "authorization.k8s.io",
+      "version": "v1beta1",
+      "kind": "SelfSubjectAccessReview",
+      "introduced": "1.2",
+      "deprecated": "1.19",
+      "removed": "1.22",
+      "replacement": "authorization.k8s.io/v1/SelfSubjectAccessReview"
+    },
+    {
+      "group": "authorization.k8s.io",
+      "version": "v1beta1",
+      "kind": "SelfSubjectRulesReview",
+      "introduced": "1.8",
+      "deprecated": "1.19",
+      "removed": "1.22",
+      "replacement": "authorization.k8s.io/v1/SelfSubjectRulesReview"
+    },
+    {
+      "group": "authorization.k8s.io",
+      "version": "v1beta1",
+      "kind": "SubjectAccessReview",
+      "introduced": "1.2",
+      "deprecated": "1.19",
+      "removed": "1.22",
+      "replacement": "authorization.k8s.io/v1/SubjectAccessReview"
+    },
+    {
+      "group": "autoscaling",
+      "version": "v2beta1",
+      "kind": "HorizontalPodAutoscaler",
+      "deprecated": "1.22",
+      "removed": "1.25",
+      "replacement": "autoscaling/v2/HorizontalPodAutoscaler",
+      "supplemented": true
+    },
+    {
+      "group": "autoscaling",
+      "version": "v2beta2",
+      "kind": "HorizontalPodAutoscaler",
+      "deprecated": "1.23",
+      "removed": "1.26",
+      "replacement": "autoscaling/v2/HorizontalPodAutoscaler",
+      "supplemented": true
+    },
+    {
+      "group": "batch",
+      "version": "v1beta1",
+      "kind": "CronJob",
+      "introduced": "1.8",
+      "deprecated": "1.21",
+      "removed": "1.25",
+      "replacement": "batch/v1/CronJob"
+    },
+    {
+      "group": "certificates.k8s.io",
+      "version": "v1alpha1",
+      "kind": "ClusterTrustBundle",
+      "introduced": "1.26",
+      "deprecated": "1.34",
+      "removed": "1.37",
+      "replacement": "certificates.k8s.io/v1/ClusterTrustBundle"
+    },
+    {
+      "group": "certificates.k8s.io",
+      "version": "v1beta1",
+      "kind": "CertificateSigningRequest",
+      "introduced": "1.12",
+      "deprecated": "1.19",
+      "removed": "1.22",
+      "replacement": "certificates.k8s.io/v1/CertificateSigningRequest"
+    },
+    {
+      "group": "certificates.k8s.io",
+      "version": "v1beta1",
+      "kind": "ClusterTrustBundle",
+      "introduced": "1.33",
+      "deprecated": "1.37",
+      "removed": "1.40",
+      "replacement": "certificates.k8s.io/v1/ClusterTrustBundle"
+    },
+    {
+      "group": "certificates.k8s.io",
+      "version": "v1beta1",
+      "kind": "PodCertificateRequest",
+      "introduced": "1.35",
+      "deprecated": "1.37",
+      "removed": "1.40",
+      "replacement": "certificates.k8s.io/v1/PodCertificateRequest"
+    },
+    {
+      "group": "coordination.k8s.io",
+      "version": "v1alpha2",
+      "kind": "LeaseCandidate",
+      "introduced": "1.32",
+      "deprecated": "1.35"
+    },
+    {
+      "group": "coordination.k8s.io",
+      "version": "v1beta1",
+      "kind": "Lease",
+      "introduced": "1.12",
+      "deprecated": "1.19",
+      "removed": "1.22",
+      "replacement": "coordination.k8s.io/v1/Lease"
+    },
+    {
+      "group": "coordination.k8s.io",
+      "version": "v1beta1",
+      "kind": "LeaseCandidate",
+      "introduced": "1.33",
+      "deprecated": "1.36",
+      "removed": "1.39"
+    },
+    {
+      "group": "discovery.k8s.io",
+      "version": "v1beta1",
+      "kind": "EndpointSlice",
+      "introduced": "1.16",
+      "deprecated": "1.21",
+      "removed": "1.25",
+      "replacement": "discovery.k8s.io/v1/EndpointSlice"
+    },
+    {
+      "group": "events.k8s.io",
+      "version": "v1beta1",
+      "kind": "Event",
+      "introduced": "1.8",
+      "deprecated": "1.22",
+      "removed": "1.25"
+    },
+    {
+      "group": "extensions",
+      "version": "v1beta1",
+      "kind": "DaemonSet",
+      "introduced": "1.1",
+      "deprecated": "1.8",
+      "removed": "1.16",
+      "replacement": "apps/v1/DaemonSet"
+    },
+    {
+      "group": "extensions",
+      "version": "v1beta1",
+      "kind": "Deployment",
+      "introduced": "1.1",
+      "deprecated": "1.8",
+      "removed": "1.16",
+      "replacement": "apps/v1/Deployment"
+    },
+    {
+      "group": "extensions",
+      "version": "v1beta1",
+      "kind": "DeploymentRollback",
+      "introduced": "1.2",
+      "deprecated": "1.8",
+      "removed": "1.16"
+    },
+    {
+      "group": "extensions",
+      "version": "v1beta1",
+      "kind": "Ingress",
+      "introduced": "1.1",
+      "deprecated": "1.14",
+      "removed": "1.22",
+      "replacement": "networking.k8s.io/v1/Ingress"
+    },
+    {
+      "group": "extensions",
+      "version": "v1beta1",
+      "kind": "NetworkPolicy",
+      "introduced": "1.3",
+      "deprecated": "1.9",
+      "removed": "1.16",
+      "replacement": "networking.k8s.io/v1/NetworkPolicy"
+    },
+    {
+      "group": "extensions",
+      "version": "v1beta1",
+      "kind": "PodSecurityPolicy",
+      "deprecated": "1.10",
+      "removed": "1.16",
+      "supplemented": true
+    },
+    {
+      "group": "extensions",
+      "version": "v1beta1",
+      "kind": "ReplicaSet",
+      "introduced": "1.2",
+      "deprecated": "1.8",
+      "removed": "1.16",
+      "replacement": "apps/v1/ReplicaSet"
+    },
+    {
+      "group": "extensions",
+      "version": "v1beta1",
+      "kind": "Scale",
+      "introduced": "1.1",
+      "deprecated": "1.2",
+      "removed": "1.16"
+    },
+    {
+      "group": "flowcontrol.apiserver.k8s.io",
+      "version": "v1beta1",
+      "kind": "FlowSchema",
+      "introduced": "1.20",
+      "deprecated": "1.23",
+      "removed": "1.26",
+      "replacement": "flowcontrol.apiserver.k8s.io/v1beta3/FlowSchema"
+    },
+    {
+      "group": "flowcontrol.apiserver.k8s.io",
+      "version": "v1beta1",
+      "kind": "PriorityLevelConfiguration",
+      "introduced": "1.20",
+      "deprecated": "1.23",
+      "removed": "1.26",
+      "replacement": "flowcontrol.apiserver.k8s.io/v1beta3/PriorityLevelConfiguration"
+    },
+    {
+      "group": "flowcontrol.apiserver.k8s.io",
+      "version": "v1beta2",
+      "kind": "FlowSchema",
+      "introduced": "1.23",
+      "deprecated": "1.26",
+      "removed": "1.29",
+      "replacement": "flowcontrol.apiserver.k8s.io/v1beta3/FlowSchema"
+    },
+    {
+      "group": "flowcontrol.apiserver.k8s.io",
+      "version": "v1beta2",
+      "kind": "PriorityLevelConfiguration",
+      "introduced": "1.23",
+      "deprecated": "1.26",
+      "removed": "1.29",
+      "replacement": "flowcontrol.apiserver.k8s.io/v1beta3/PriorityLevelConfiguration"
+    },
+    {
+      "group": "flowcontrol.apiserver.k8s.io",
+      "version": "v1beta3",
+      "kind": "FlowSchema",
+      "introduced": "1.26",
+      "deprecated": "1.29",
+      "removed": "1.32",
+      "replacement": "flowcontrol.apiserver.k8s.io/v1/FlowSchema"
+    },
+    {
+      "group": "flowcontrol.apiserver.k8s.io",
+      "version": "v1beta3",
+      "kind": "PriorityLevelConfiguration",
+      "introduced": "1.26",
+      "deprecated": "1.29",
+      "removed": "1.32",
+      "replacement": "flowcontrol.apiserver.k8s.io/v1/PriorityLevelConfiguration"
+    },
+    {
+      "group": "networking.k8s.io",
+      "version": "v1beta1",
+      "kind": "IPAddress",
+      "introduced": "1.31",
+      "deprecated": "1.34",
+      "removed": "1.37"
+    },
+    {
+      "group": "networking.k8s.io",
+      "version": "v1beta1",
+      "kind": "Ingress",
+      "introduced": "1.14",
+      "deprecated": "1.19",
+      "removed": "1.22",
+      "replacement": "networking.k8s.io/v1/Ingress"
+    },
+    {
+      "group": "networking.k8s.io",
+      "version": "v1beta1",
+      "kind": "IngressClass",
+      "introduced": "1.18",
+      "deprecated": "1.19",
+      "removed": "1.22",
+      "replacement": "networking.k8s.io/v1/IngressClass"
+    },
+    {
+      "group": "networking.k8s.io",
+      "version": "v1beta1",
+      "kind": "ServiceCIDR",
+      "introduced": "1.31",
+      "deprecated": "1.34",
+      "removed": "1.37"
+    },
+    {
+      "group": "node.k8s.io",
+      "version": "v1beta1",
+      "kind": "RuntimeClass",
+      "introduced": "1.13",
+      "deprecated": "1.22",
+      "removed": "1.25"
+    },
+    {
+      "group": "policy",
+      "version": "v1beta1",
+      "kind": "Eviction",
+      "introduced": "1.5",
+      "deprecated": "1.22",
+      "removed": "1.25"
+    },
+    {
+      "group": "policy",
+      "version": "v1beta1",
+      "kind": "PodDisruptionBudget",
+      "introduced": "1.5",
+      "deprecated": "1.21",
+      "removed": "1.25",
+      "replacement": "policy/v1/PodDisruptionBudget"
+    },
+    {
+      "group": "policy",
+      "version": "v1beta1",
+      "kind": "PodSecurityPolicy",
+      "deprecated": "1.21",
+      "removed": "1.25",
+      "supplemented": true
+    },
+    {
+      "group": "rbac.authorization.k8s.io",
+      "version": "v1beta1",
+      "kind": "ClusterRole",
+      "introduced": "1.6",
+      "deprecated": "1.17",
+      "removed": "1.22",
+      "replacement": "rbac.authorization.k8s.io/v1/ClusterRole"
+    },
+    {
+      "group": "rbac.authorization.k8s.io",
+      "version": "v1beta1",
+      "kind": "ClusterRoleBinding",
+      "introduced": "1.6",
+      "deprecated": "1.17",
+      "removed": "1.22",
+      "replacement": "rbac.authorization.k8s.io/v1/ClusterRoleBinding"
+    },
+    {
+      "group": "rbac.authorization.k8s.io",
+      "version": "v1beta1",
+      "kind": "Role",
+      "introduced": "1.6",
+      "deprecated": "1.17",
+      "removed": "1.22",
+      "replacement": "rbac.authorization.k8s.io/v1/Role"
+    },
+    {
+      "group": "rbac.authorization.k8s.io",
+      "version": "v1beta1",
+      "kind": "RoleBinding",
+      "introduced": "1.6",
+      "deprecated": "1.17",
+      "removed": "1.22",
+      "replacement": "rbac.authorization.k8s.io/v1/RoleBinding"
+    },
+    {
+      "group": "resource.k8s.io",
+      "version": "v1alpha3",
+      "kind": "DeviceTaintRule",
+      "introduced": "1.33",
+      "deprecated": "1.36"
+    },
+    {
+      "group": "resource.k8s.io",
+      "version": "v1beta1",
+      "kind": "DeviceClass",
+      "introduced": "1.32",
+      "deprecated": "1.35",
+      "removed": "1.38"
+    },
+    {
+      "group": "resource.k8s.io",
+      "version": "v1beta1",
+      "kind": "ResourceClaim",
+      "introduced": "1.32",
+      "deprecated": "1.35",
+      "removed": "1.38"
+    },
+    {
+      "group": "resource.k8s.io",
+      "version": "v1beta1",
+      "kind": "ResourceClaimTemplate",
+      "introduced": "1.32",
+      "deprecated": "1.35",
+      "removed": "1.38"
+    },
+    {
+      "group": "resource.k8s.io",
+      "version": "v1beta1",
+      "kind": "ResourceSlice",
+      "introduced": "1.32",
+      "deprecated": "1.35",
+      "removed": "1.38"
+    },
+    {
+      "group": "resource.k8s.io",
+      "version": "v1beta2",
+      "kind": "DeviceClass",
+      "introduced": "1.33",
+      "deprecated": "1.36",
+      "removed": "1.39"
+    },
+    {
+      "group": "resource.k8s.io",
+      "version": "v1beta2",
+      "kind": "DeviceTaintRule",
+      "introduced": "1.36",
+      "deprecated": "1.39",
+      "removed": "1.42"
+    },
+    {
+      "group": "resource.k8s.io",
+      "version": "v1beta2",
+      "kind": "ResourceClaim",
+      "introduced": "1.33",
+      "deprecated": "1.36",
+      "removed": "1.39"
+    },
+    {
+      "group": "resource.k8s.io",
+      "version": "v1beta2",
+      "kind": "ResourceClaimTemplate",
+      "introduced": "1.33",
+      "deprecated": "1.36",
+      "removed": "1.39"
+    },
+    {
+      "group": "resource.k8s.io",
+      "version": "v1beta2",
+      "kind": "ResourceSlice",
+      "introduced": "1.33",
+      "deprecated": "1.36",
+      "removed": "1.39"
+    },
+    {
+      "group": "scheduling.k8s.io",
+      "version": "v1beta1",
+      "kind": "CompositePodGroup",
+      "introduced": "1.38",
+      "deprecated": "1.41",
+      "removed": "1.44"
+    },
+    {
+      "group": "scheduling.k8s.io",
+      "version": "v1beta1",
+      "kind": "PodGroup",
+      "introduced": "1.37",
+      "deprecated": "1.40",
+      "removed": "1.43"
+    },
+    {
+      "group": "scheduling.k8s.io",
+      "version": "v1beta1",
+      "kind": "PriorityClass",
+      "introduced": "1.11",
+      "deprecated": "1.14",
+      "removed": "1.22",
+      "replacement": "scheduling.k8s.io/v1/PriorityClass"
+    },
+    {
+      "group": "scheduling.k8s.io",
+      "version": "v1beta1",
+      "kind": "Workload",
+      "introduced": "1.37",
+      "deprecated": "1.40",
+      "removed": "1.43"
+    },
+    {
+      "group": "storage.k8s.io",
+      "version": "v1alpha1",
+      "kind": "CSIStorageCapacity",
+      "introduced": "1.19",
+      "deprecated": "1.21",
+      "removed": "1.24",
+      "replacement": "storage.k8s.io/v1beta1/CSIStorageCapacity"
+    },
+    {
+      "group": "storage.k8s.io",
+      "version": "v1alpha1",
+      "kind": "VolumeAttachment",
+      "introduced": "1.9",
+      "deprecated": "1.21",
+      "removed": "1.24",
+      "replacement": "storage.k8s.io/v1/VolumeAttachment"
+    },
+    {
+      "group": "storage.k8s.io",
+      "version": "v1alpha1",
+      "kind": "VolumeAttributesClass",
+      "introduced": "1.29",
+      "deprecated": "1.32",
+      "removed": "1.35",
+      "replacement": "storage.k8s.io/v1/VolumeAttributesClass"
+    },
+    {
+      "group": "storage.k8s.io",
+      "version": "v1beta1",
+      "kind": "CSIDriver",
+      "introduced": "1.14",
+      "deprecated": "1.19",
+      "removed": "1.22",
+      "replacement": "storage.k8s.io/v1/CSIDriver"
+    },
+    {
+      "group": "storage.k8s.io",
+      "version": "v1beta1",
+      "kind": "CSINode",
+      "introduced": "1.14",
+      "deprecated": "1.17",
+      "removed": "1.22",
+      "replacement": "storage.k8s.io/v1/CSINode"
+    },
+    {
+      "group": "storage.k8s.io",
+      "version": "v1beta1",
+      "kind": "CSIStorageCapacity",
+      "introduced": "1.21",
+      "deprecated": "1.24",
+      "removed": "1.27",
+      "replacement": "storage.k8s.io/v1/CSIStorageCapacity"
+    },
+    {
+      "group": "storage.k8s.io",
+      "version": "v1beta1",
+      "kind": "StorageClass",
+      "introduced": "1.4",
+      "deprecated": "1.19",
+      "removed": "1.22",
+      "replacement": "storage.k8s.io/v1/StorageClass"
+    },
+    {
+      "group": "storage.k8s.io",
+      "version": "v1beta1",
+      "kind": "VolumeAttachment",
+      "introduced": "1.10",
+      "deprecated": "1.19",
+      "removed": "1.22",
+      "replacement": "storage.k8s.io/v1/VolumeAttachment"
+    },
+    {
+      "group": "storage.k8s.io",
+      "version": "v1beta1",
+      "kind": "VolumeAttributesClass",
+      "introduced": "1.31",
+      "deprecated": "1.34",
+      "removed": "1.37",
+      "replacement": "storage.k8s.io/v1/VolumeAttributesClass"
+    },
+    {
+      "group": "storagemigration.k8s.io",
+      "version": "v1beta1",
+      "kind": "StorageVersionMigration",
+      "introduced": "1.35",
+      "deprecated": "1.37",
+      "removed": "1.40",
+      "replacement": "storagemigration.k8s.io/v1/StorageVersionMigration"
+    }
+  ]
+}
