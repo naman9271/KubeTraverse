@@ -22,7 +22,7 @@ type live struct {
 func setup(t *testing.T) live {
 	t.Helper()
 	l := live{state: os.Getenv("KUBETRAVERSE_IT_STATE"), target: os.Getenv("KUBETRAVERSE_IT_TARGET")}
-	l.context = map[string]string{"kind": "kind-kubetraverse-it", "k3s": "k3d-kubetraverse-it"}[l.target]
+	l.context = map[string]string{"kind": "kind-kubetraverse-it", "k3s": "k3d-kubetraverse-it", "k0s": "k0s-kubetraverse-it"}[l.target]
 	if l.state == "" || l.context == "" {
 		t.Skip("start a disposable cluster with integration/cluster.sh")
 	}
@@ -84,7 +84,12 @@ func (l live) snapshot(t *testing.T, role string, extra ...string) (string, cont
 
 func assess(t *testing.T, name, target string) *contract.Report {
 	t.Helper()
-	_, out := run(t, "assess", "--input", fixture(name), "--target", target, "--output", "json", "--fail-on", "never")
+	return assessPath(t, fixture(name), target)
+}
+
+func assessPath(t *testing.T, input, target string) *contract.Report {
+	t.Helper()
+	_, out := run(t, "assess", "--input", input, "--target", target, "--output", "json", "--fail-on", "never")
 	var r contract.Report
 	if err := json.Unmarshal([]byte(out), &r); err != nil {
 		t.Fatal(err)
@@ -94,7 +99,7 @@ func assess(t *testing.T, name, target string) *contract.Report {
 
 func TestLeastPrivilegeSnapshot(t *testing.T) {
 	l := setup(t)
-	path, p := l.snapshot(t, "snapshot", "--namespace", "demo", "--include-nodes", "--include-quotas")
+	path, p := l.snapshot(t, "snapshot", "--namespace", "demo", "--include-nodes", "--include-quotas", "--include-controllers")
 	for s, c := range p.Coverage {
 		if !c.Conclusive() {
 			t.Errorf("%s is %s", s, c)
@@ -134,12 +139,32 @@ func TestCredentialWithoutPermissions(t *testing.T) {
 func TestIngressDifference(t *testing.T) {
 	l := setup(t)
 	path, _ := l.snapshot(t, "snapshot")
-	want := map[string]string{"kind": "fail/blocker", "k3s": "pass"}[l.target]
+	want := map[string]string{"kind": "fail/blocker", "k3s": "pass", "k0s": "fail/blocker"}[l.target]
 	if got := testkit.Verdict(testkit.One(t, assess(t, "ingress", path), "KT-NET-001")); got != want {
 		t.Errorf("KT-NET-001 is %s, expected %s", got, want)
 	}
 	if got := testkit.Verdict(testkit.One(t, assess(t, "stateful", path), "KT-STOR-001")); got != "fail/blocker" {
 		t.Errorf("KT-STOR-001 is %s", got)
+	}
+}
+
+func TestStorageDriverDifference(t *testing.T) {
+	l := setup(t)
+	volume := testkit.Path("integration", "manifests", "cloud-volume.yaml")
+	driver := testkit.Path("integration", "manifests", "cloud-driver.yaml")
+	path, _ := l.snapshot(t, "snapshot")
+	if got := testkit.Verdict(testkit.One(t, assessPath(t, volume, path), "KT-STOR-008")); got != "fail/blocker" {
+		t.Errorf("without the driver KT-STOR-008 is %s", got)
+	}
+	l.kubectl(t, "create", "-f", driver)
+	defer l.kubectl(t, "delete", "-f", driver)
+	path, _ = l.snapshot(t, "snapshot")
+	if got := testkit.Verdict(testkit.One(t, assessPath(t, volume, path), "KT-STOR-008")); got != "pass" {
+		t.Errorf("with the driver KT-STOR-008 is %s", got)
+	}
+	path, _ = l.snapshot(t, "none")
+	if got := testkit.Verdict(testkit.One(t, assessPath(t, volume, path), "KT-STOR-008")); got != "unknown/warning" {
+		t.Errorf("without permission KT-STOR-008 is %s", got)
 	}
 }
 
@@ -243,5 +268,50 @@ func TestDryRunConflict(t *testing.T) {
 	code, results, _ := l.validate(t, "dry-run", "stateless")
 	if r := results["ConfigMap"]; code != cli.ExitOperational || r.Outcome != contract.DryRunConflict {
 		t.Errorf("exit %d, %+v", code, r)
+	}
+}
+
+func TestControllersAreObservedByImage(t *testing.T) {
+	l := setup(t)
+	running := map[string]string{"kind": "local-path-provisioner", "k3s": "local-path-provisioner", "k0s": "kube-router"}[l.target]
+	_, p := l.snapshot(t, "snapshot", "--include-controllers")
+	if got := p.Coverage[contract.SectionControllers]; got != contract.CoverageComplete {
+		t.Fatalf("controllers are %s", got)
+	}
+	ready := map[string]int{}
+	for _, c := range p.Capabilities.Controllers.Value {
+		ready[c.Name] = c.Ready
+	}
+	if ready[running] == 0 {
+		t.Errorf("%s was not recognised: %v", running, ready)
+	}
+	if l.target == "k3s" && ready["traefik"] == 0 {
+		t.Errorf("the running ingress controller was not recognised: %v", ready)
+	}
+}
+
+func TestDeadWebhookIsPredicted(t *testing.T) {
+	l := setup(t)
+	webhook := testkit.Path("integration", "manifests", "dead-webhook.yaml")
+	service := testkit.Path("integration", "manifests", "dead-webhook-input.yaml")
+	l.kubectl(t, "apply", "-f", webhook)
+	t.Cleanup(func() {
+		out, err := exec.CommandContext(context.WithoutCancel(t.Context()), "kubectl", "--kubeconfig", l.config(""), "--context", l.context, "delete", "-f", webhook, "--ignore-not-found").CombinedOutput()
+		if err != nil {
+			t.Errorf("remove the webhook: %v\n%s", err, out)
+		}
+	})
+	path, _ := l.snapshot(t, "snapshot", "--namespace", "demo", "--include-controllers")
+	f := testkit.One(t, assessPath(t, service, path), "KT-ADM-006")
+	if testkit.Verdict(f) != "fail/blocker" {
+		t.Errorf("want a blocker, got %s: %s", testkit.Verdict(f), f.Message)
+	}
+	out, err := exec.CommandContext(t.Context(), "kubectl", "--kubeconfig", l.config(""), "--context", l.context, "create", "-f", service).CombinedOutput()
+	if err == nil {
+		l.kubectl(t, "delete", "-f", service)
+		t.Fatal("the API server accepted the object, so the prediction is wrong")
+	}
+	if !strings.Contains(string(out), "failed calling webhook") {
+		t.Errorf("the object was rejected for another reason: %s", out)
 	}
 }

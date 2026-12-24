@@ -4,7 +4,7 @@ on:
     inputs:
       targets:
         type: string
-        default: '["kind","k3s"]'
+        default: '["kind","k3s","k0s"]'
   workflow_dispatch:
   schedule:
     - cron: "17 3 * * 1"
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(inputs.targets || '["kind","k3s"]') }}
+        target: ${{ fromJSON(inputs.targets || '["kind","k3s","k0s"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:

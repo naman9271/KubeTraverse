@@ -1,0 +1,23 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: kubetraverse-it-dead
+webhooks:
+  - name: dead.kubetraverse.example
+    failurePolicy: Fail
+    sideEffects: None
+    admissionReviewVersions: [v1]
+    timeoutSeconds: 2
+    clientConfig:
+      service:
+        namespace: kubetraverse
+        name: nothing-here
+        path: /
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: demo
+    rules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [services]
