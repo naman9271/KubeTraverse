@@ -1,0 +1,89 @@
+version: "2"
+run:
+  timeout: 10m
+linters:
+  default: none
+  enable:
+    - bodyclose
+    - contextcheck
+    - copyloopvar
+    - depguard
+    - errcheck
+    - errorlint
+    - gocritic
+    - gosec
+    - govet
+    - ineffassign
+    - misspell
+    - nilerr
+    - noctx
+    - staticcheck
+    - unconvert
+    - unparam
+    - unused
+    - usestdlibvars
+  settings:
+    depguard:
+      rules:
+        offline:
+          list-mode: lax
+          files:
+            - "**/internal/assess/**"
+            - "**/internal/compare/**"
+            - "**/internal/config/**"
+            - "**/internal/evidence/**"
+            - "**/internal/facts/**"
+            - "**/internal/graph/**"
+            - "**/internal/input/**"
+            - "**/internal/output/**"
+            - "**/internal/profile/**"
+            - "**/internal/report/**"
+            - "**/internal/rules/**"
+            - "**/internal/schema/**"
+            - "**/pkg/**"
+            - "!$test"
+          deny:
+            - pkg: net/http
+              desc: assessment must stay offline
+            - pkg: os/exec
+              desc: assessment must not run programs
+            - pkg: k8s.io/client-go
+              desc: assessment must stay offline
+    gosec:
+      excludes:
+        - G304
+        - G703
+    errcheck:
+      check-type-assertions: false
+  exclusions:
+    generated: lax
+    rules:
+      - linters: [gosec]
+        path: internal/graph/graph\.go
+        text: "G101"
+      - linters: [gosec]
+        path: internal/input/parse\.go
+        text: "G115"
+      - linters: [gosec]
+        path: internal/safety/retry\.go
+        text: "G404"
+      - linters: [contextcheck]
+        path: internal/cli/app\.go
+      - path: (_test\.go|internal/testkit/)
+        linters:
+          - gosec
+          - errcheck
+          - noctx
+          - bodyclose
+          - unparam
+          - contextcheck
+          - errorlint
+          - usestdlibvars
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/naman9271/kubetraverse
