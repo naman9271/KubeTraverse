@@ -30,6 +30,14 @@ func (s Severity) Rank() int {
 	return 0
 }
 
+type Confidence string
+
+const (
+	ConfidenceHigh   Confidence = "high"
+	ConfidenceMedium Confidence = "medium"
+	ConfidenceLow    Confidence = "low"
+)
+
 type Finding struct {
 	ID              string           `json:"id"`
 	RuleID          string           `json:"ruleId"`
@@ -37,6 +45,7 @@ type Finding struct {
 	Category        string           `json:"category"`
 	Outcome         Outcome          `json:"outcome"`
 	Severity        Severity         `json:"severity"`
+	Confidence      Confidence       `json:"confidence,omitempty"`
 	Resource        ResourceKey      `json:"resource"`
 	Origin          *ResourceOrigin  `json:"origin,omitempty"`
 	Field           string           `json:"field"`
@@ -146,11 +155,13 @@ type SourceSummary struct {
 }
 
 type PolicyResult struct {
+	Mode           string   `json:"mode,omitempty"`
 	FailOn         string   `json:"failOn"`
 	UnknownPolicy  string   `json:"unknownPolicy"`
 	MaxEvidenceAge string   `json:"maxEvidenceAge,omitempty"`
 	Passed         bool     `json:"passed"`
 	Reasons        []string `json:"reasons,omitempty"`
+	Notes          []string `json:"notes,omitempty"`
 }
 
 type SuppressionStatus struct {

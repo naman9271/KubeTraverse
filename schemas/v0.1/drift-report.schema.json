@@ -1,0 +1,470 @@
+{
+  "$defs": {
+    "CapabilityChange": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "afterEvidence": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "before": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "beforeEvidence": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "change": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "fields": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "reason": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "section": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "subject": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "section",
+        "subject",
+        "change"
+      ],
+      "type": "object"
+    },
+    "CoverageChange": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "enum": [
+            "complete",
+            "partial",
+            "forbidden",
+            "unavailable",
+            "not_served",
+            "not_collected"
+          ],
+          "type": "string"
+        },
+        "before": {
+          "enum": [
+            "complete",
+            "partial",
+            "forbidden",
+            "unavailable",
+            "not_served",
+            "not_collected"
+          ],
+          "type": "string"
+        },
+        "section": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "section",
+        "before",
+        "after"
+      ],
+      "type": "object"
+    },
+    "DriftSide": {
+      "additionalProperties": false,
+      "properties": {
+        "blockers": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "inputDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "label": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "profileDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "profileId": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "revision": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "rulesetVersion": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "inputDigest",
+        "profileId",
+        "profileDigest",
+        "rulesetVersion",
+        "blockers"
+      ],
+      "type": "object"
+    },
+    "FindingChange": {
+      "additionalProperties": false,
+      "properties": {
+        "afterConfidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "type": "string"
+        },
+        "afterId": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "afterOutcome": {
+          "enum": [
+            "pass",
+            "fail",
+            "unknown",
+            "not_applicable",
+            "skipped"
+          ],
+          "type": "string"
+        },
+        "afterSuppressed": {
+          "type": "boolean"
+        },
+        "beforeConfidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "type": "string"
+        },
+        "beforeId": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "beforeOutcome": {
+          "enum": [
+            "pass",
+            "fail",
+            "unknown",
+            "not_applicable",
+            "skipped"
+          ],
+          "type": "string"
+        },
+        "beforeSeverity": {
+          "enum": [
+            "blocker",
+            "warning",
+            "information"
+          ],
+          "type": "string"
+        },
+        "beforeSuppressed": {
+          "type": "boolean"
+        },
+        "equivalent": {
+          "type": "boolean"
+        },
+        "field": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "resource": {
+          "$ref": "#/$defs/ResourceKey"
+        },
+        "ruleId": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "blocker",
+            "warning",
+            "information"
+          ],
+          "type": "string"
+        },
+        "targetProfile": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "transition": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "ruleId",
+        "resource",
+        "field",
+        "targetProfile",
+        "transition",
+        "severity",
+        "equivalent",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "ProviderDependency": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "field": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "provider": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "resource": {
+          "$ref": "#/$defs/ResourceKey"
+        },
+        "value": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "category",
+        "value",
+        "resource",
+        "field"
+      ],
+      "type": "object"
+    },
+    "ResourceKey": {
+      "additionalProperties": false,
+      "properties": {
+        "group": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "namespace": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "group",
+        "kind",
+        "name"
+      ],
+      "type": "object"
+    },
+    "ToolInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "rulesetVersion": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "rulesetVersion"
+      ],
+      "type": "object"
+    },
+    "digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "timestamp": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$",
+      "type": "string"
+    }
+  },
+  "$id": "urn:kubetraverse:schema:drift-report:0.1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Portability changes between two states.",
+  "properties": {
+    "base": {
+      "$ref": "#/$defs/DriftSide"
+    },
+    "capabilitiesChanged": {
+      "items": {
+        "$ref": "#/$defs/CapabilityChange"
+      },
+      "type": "array"
+    },
+    "capabilitiesLost": {
+      "items": {
+        "$ref": "#/$defs/CapabilityChange"
+      },
+      "type": "array"
+    },
+    "changes": {
+      "items": {
+        "$ref": "#/$defs/FindingChange"
+      },
+      "type": "array"
+    },
+    "comparedAt": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "coverageChanges": {
+      "items": {
+        "$ref": "#/$defs/CoverageChange"
+      },
+      "type": "array"
+    },
+    "evidenceLost": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "failOn": {
+      "enum": [
+        "blocker",
+        "warning",
+        "never"
+      ],
+      "type": "string"
+    },
+    "head": {
+      "$ref": "#/$defs/DriftSide"
+    },
+    "kind": {
+      "const": "DriftReport"
+    },
+    "limitations": {
+      "items": {
+        "maxLength": 8192,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "newBlockers": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "newWarnings": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "passed": {
+      "type": "boolean"
+    },
+    "providersAdded": {
+      "items": {
+        "$ref": "#/$defs/ProviderDependency"
+      },
+      "type": "array"
+    },
+    "providersRemoved": {
+      "items": {
+        "$ref": "#/$defs/ProviderDependency"
+      },
+      "type": "array"
+    },
+    "reasons": {
+      "items": {
+        "maxLength": 8192,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "resolved": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "ruleVersionChanges": {
+      "items": {
+        "maxLength": 8192,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "schemaVersion": {
+      "pattern": "^0\\.1\\.\\d+$",
+      "type": "string"
+    },
+    "tool": {
+      "$ref": "#/$defs/ToolInfo"
+    },
+    "unchanged": {
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "kind",
+    "tool",
+    "comparedAt",
+    "base",
+    "head",
+    "newBlockers",
+    "newWarnings",
+    "resolved",
+    "evidenceLost",
+    "unchanged",
+    "changes",
+    "providersAdded",
+    "providersRemoved",
+    "capabilitiesLost",
+    "capabilitiesChanged",
+    "coverageChanges",
+    "failOn",
+    "passed",
+    "limitations"
+  ],
+  "title": "KubeTraverse drift report",
+  "type": "object"
+}

@@ -1,0 +1,281 @@
+{
+  "$defs": {
+    "Integrity": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "canonicalization": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        }
+      },
+      "required": [
+        "algorithm",
+        "canonicalization",
+        "digest"
+      ],
+      "type": "object"
+    },
+    "PassportPack": {
+      "additionalProperties": false,
+      "properties": {
+        "digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "digest"
+      ],
+      "type": "object"
+    },
+    "PassportRule": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
+      "type": "object"
+    },
+    "PassportTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "collectedAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "coverageState": {
+          "enum": [
+            "complete",
+            "partial",
+            "forbidden",
+            "unavailable",
+            "not_served",
+            "not_collected"
+          ],
+          "type": "string"
+        },
+        "profileDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "profileId": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "profileOrigin": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "profileId",
+        "profileOrigin",
+        "profileDigest",
+        "collectedAt",
+        "coverageState"
+      ],
+      "type": "object"
+    },
+    "PolicyResult": {
+      "additionalProperties": false,
+      "properties": {
+        "failOn": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "maxEvidenceAge": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "mode": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "notes": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "reasons": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "unknownPolicy": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "failOn",
+        "unknownPolicy",
+        "passed"
+      ],
+      "type": "object"
+    },
+    "ToolInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "rulesetVersion": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "rulesetVersion"
+      ],
+      "type": "object"
+    },
+    "digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "timestamp": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$",
+      "type": "string"
+    }
+  },
+  "$id": "urn:kubetraverse:schema:portability-passport:0.1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "An assessment with everything that is needed to check and repeat it.",
+  "properties": {
+    "createdAt": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "findingsDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "inputDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "integrity": {
+      "$ref": "#/$defs/Integrity"
+    },
+    "kind": {
+      "const": "PortabilityPassport"
+    },
+    "limitations": {
+      "items": {
+        "maxLength": 8192,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "objects": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "policy": {
+      "$ref": "#/$defs/PolicyResult"
+    },
+    "report": {
+      "type": "object"
+    },
+    "reportDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "reproduce": {
+      "items": {
+        "maxLength": 8192,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "rulePacks": {
+      "items": {
+        "$ref": "#/$defs/PassportPack"
+      },
+      "type": "array"
+    },
+    "rules": {
+      "items": {
+        "$ref": "#/$defs/PassportRule"
+      },
+      "type": "array"
+    },
+    "schemaVersion": {
+      "pattern": "^0\\.1\\.\\d+$",
+      "type": "string"
+    },
+    "statement": {
+      "maxLength": 8192,
+      "type": "string"
+    },
+    "subject": {
+      "maxLength": 8192,
+      "type": "string"
+    },
+    "targets": {
+      "items": {
+        "$ref": "#/$defs/PassportTarget"
+      },
+      "type": "array"
+    },
+    "tool": {
+      "$ref": "#/$defs/ToolInfo"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "kind",
+    "tool",
+    "subject",
+    "createdAt",
+    "inputDigest",
+    "objects",
+    "targets",
+    "rules",
+    "policy",
+    "findingsDigest",
+    "reportDigest",
+    "report",
+    "statement",
+    "reproduce",
+    "limitations",
+    "integrity"
+  ],
+  "title": "KubeTraverse portability passport",
+  "type": "object"
+}

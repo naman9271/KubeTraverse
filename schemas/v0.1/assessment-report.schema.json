@@ -134,6 +134,13 @@
     "policy": {
       "type": "object",
       "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "strict"
+          ]
+        },
         "failOn": {
           "type": "string",
           "enum": [
@@ -157,6 +164,13 @@
           "type": "boolean"
         },
         "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        },
+        "notes": {
           "type": "array",
           "items": {
             "type": "string",
@@ -248,7 +262,7 @@
         "properties": {
           "ruleId": {
             "type": "string",
-            "pattern": "^KT-[A-Z]+-\\d{3}$"
+            "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-\\d{3}$"
           },
           "ruleVersion": {
             "type": "string",
@@ -344,7 +358,7 @@
         "properties": {
           "ruleId": {
             "type": "string",
-            "pattern": "^KT-[A-Z]+-\\d{3}$"
+            "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-\\d{3}$"
           },
           "resource": {
             "$ref": "#/$defs/key"
@@ -601,7 +615,9 @@
             "operator-declaration",
             "manifest-bundle",
             "illustrative-example",
-            "server-dry-run"
+            "server-dry-run",
+            "external-test",
+            "simulation"
           ]
         },
         "locator": {
@@ -731,7 +747,7 @@
         },
         "ruleId": {
           "type": "string",
-          "pattern": "^KT-[A-Z]+-\\d{3}$"
+          "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-\\d{3}$"
         },
         "ruleVersion": {
           "type": "string",
@@ -755,6 +771,14 @@
             "blocker",
             "warning",
             "information"
+          ]
+        },
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "high",
+            "medium",
+            "low"
           ]
         },
         "resource": {
@@ -929,7 +953,10 @@
               "runtimeClasses",
               "namespacePolicies",
               "nodePlatforms",
-              "resourceQuotas"
+              "resourceQuotas",
+              "admissionPolicies",
+              "priorityClasses",
+              "controllers"
             ]
           },
           "additionalProperties": {

@@ -1,0 +1,156 @@
+{
+  "$defs": {
+    "GraphLink": {
+      "additionalProperties": false,
+      "properties": {
+        "certainty": {
+          "enum": [
+            "confirmed",
+            "inferred",
+            "optional"
+          ],
+          "type": "string"
+        },
+        "field": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "from": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "relation": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "to": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "relation",
+        "certainty"
+      ],
+      "type": "object"
+    },
+    "GraphNode": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "supplied": {
+          "type": "boolean"
+        },
+        "workload": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "supplied"
+      ],
+      "type": "object"
+    },
+    "ToolInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "rulesetVersion": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "rulesetVersion"
+      ],
+      "type": "object"
+    },
+    "digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    }
+  },
+  "$id": "urn:kubetraverse:schema:dependency-graph:0.1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Resources and external dependencies of a manifest set.",
+  "properties": {
+    "cycles": {
+      "items": {
+        "items": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "type": "array"
+    },
+    "edges": {
+      "items": {
+        "$ref": "#/$defs/GraphLink"
+      },
+      "type": "array"
+    },
+    "inputDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "kind": {
+      "const": "DependencyGraph"
+    },
+    "limitations": {
+      "items": {
+        "maxLength": 8192,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "nodes": {
+      "items": {
+        "$ref": "#/$defs/GraphNode"
+      },
+      "type": "array"
+    },
+    "schemaVersion": {
+      "pattern": "^0\\.1\\.\\d+$",
+      "type": "string"
+    },
+    "targetProfile": {
+      "maxLength": 8192,
+      "type": "string"
+    },
+    "tool": {
+      "$ref": "#/$defs/ToolInfo"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "kind",
+    "tool",
+    "inputDigest",
+    "nodes",
+    "edges",
+    "cycles",
+    "limitations"
+  ],
+  "title": "KubeTraverse dependency graph",
+  "type": "object"
+}

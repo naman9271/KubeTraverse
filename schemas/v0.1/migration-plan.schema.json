@@ -1,0 +1,338 @@
+{
+  "$defs": {
+    "OutcomeCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "failBlocker": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "failInformation": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "failWarning": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "pass": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "suppressed": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unknownBlocker": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unknownInformation": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unknownWarning": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "pass",
+        "failBlocker",
+        "failWarning",
+        "failInformation",
+        "unknownBlocker",
+        "unknownWarning",
+        "unknownInformation",
+        "suppressed"
+      ],
+      "type": "object"
+    },
+    "PlanTask": {
+      "additionalProperties": false,
+      "properties": {
+        "blocking": {
+          "type": "boolean"
+        },
+        "certainty": {
+          "enum": [
+            "confirmed",
+            "unknown",
+            "advice"
+          ],
+          "type": "string"
+        },
+        "dependsOn": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "findingIds": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "id": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "manual": {
+          "type": "boolean"
+        },
+        "omittedResources": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "phase": {
+          "enum": [
+            "evidence",
+            "platform",
+            "identity",
+            "data",
+            "manifests",
+            "networking",
+            "validation",
+            "cutover"
+          ],
+          "type": "string"
+        },
+        "resources": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "title": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "tools": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "type": {
+          "enum": [
+            "change",
+            "install",
+            "data",
+            "decide",
+            "verify",
+            "investigate"
+          ],
+          "type": "string"
+        },
+        "wave": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "why": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "phase",
+        "title",
+        "why",
+        "type",
+        "manual",
+        "blocking",
+        "certainty",
+        "wave",
+        "dependsOn",
+        "resources"
+      ],
+      "type": "object"
+    },
+    "ProviderDependency": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "field": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "provider": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "resource": {
+          "$ref": "#/$defs/ResourceKey"
+        },
+        "value": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "category",
+        "value",
+        "resource",
+        "field"
+      ],
+      "type": "object"
+    },
+    "ResourceKey": {
+      "additionalProperties": false,
+      "properties": {
+        "group": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "namespace": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "group",
+        "kind",
+        "name"
+      ],
+      "type": "object"
+    },
+    "ToolInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "rulesetVersion": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "rulesetVersion"
+      ],
+      "type": "object"
+    },
+    "digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "timestamp": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$",
+      "type": "string"
+    }
+  },
+  "$id": "urn:kubetraverse:schema:migration-plan:0.1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Ordered preparation tasks for a move between clusters.",
+  "properties": {
+    "counts": {
+      "$ref": "#/$defs/OutcomeCounts"
+    },
+    "inputDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "kind": {
+      "const": "MigrationPlan"
+    },
+    "limitations": {
+      "items": {
+        "maxLength": 8192,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "plannedAt": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "providerDependencies": {
+      "items": {
+        "$ref": "#/$defs/ProviderDependency"
+      },
+      "type": "array"
+    },
+    "schemaVersion": {
+      "pattern": "^0\\.1\\.\\d+$",
+      "type": "string"
+    },
+    "source": {
+      "maxLength": 8192,
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "blocked",
+        "at_risk",
+        "undetermined",
+        "no_known_blocker"
+      ],
+      "type": "string"
+    },
+    "target": {
+      "maxLength": 8192,
+      "type": "string"
+    },
+    "tasks": {
+      "items": {
+        "$ref": "#/$defs/PlanTask"
+      },
+      "type": "array"
+    },
+    "tool": {
+      "$ref": "#/$defs/ToolInfo"
+    },
+    "waves": {
+      "items": {
+        "items": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "kind",
+    "tool",
+    "plannedAt",
+    "target",
+    "inputDigest",
+    "status",
+    "counts",
+    "providerDependencies",
+    "tasks",
+    "waves",
+    "limitations"
+  ],
+  "title": "KubeTraverse migration plan",
+  "type": "object"
+}

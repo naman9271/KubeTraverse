@@ -1,0 +1,86 @@
+{
+  "$defs": {
+    "ToolInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "rulesetVersion": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "rulesetVersion"
+      ],
+      "type": "object"
+    },
+    "digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "timestamp": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$",
+      "type": "string"
+    }
+  },
+  "$id": "urn:kubetraverse:schema:monitor-state:0.1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The last assessment that the monitor command recorded.",
+  "properties": {
+    "capabilityDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "inputDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "kind": {
+      "const": "MonitorState"
+    },
+    "profile": {
+      "type": "object"
+    },
+    "recordedAt": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "report": {
+      "type": "object"
+    },
+    "rulesDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "schemaVersion": {
+      "pattern": "^0\\.1\\.\\d+$",
+      "type": "string"
+    },
+    "settingsDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "tool": {
+      "$ref": "#/$defs/ToolInfo"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "kind",
+    "tool",
+    "recordedAt",
+    "inputDigest",
+    "capabilityDigest",
+    "rulesDigest",
+    "settingsDigest",
+    "report",
+    "profile"
+  ],
+  "title": "KubeTraverse monitor state",
+  "type": "object"
+}

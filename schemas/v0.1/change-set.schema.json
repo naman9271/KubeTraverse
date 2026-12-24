@@ -1,0 +1,184 @@
+{
+  "$defs": {
+    "Change": {
+      "additionalProperties": false,
+      "properties": {
+        "assumptions": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "create": {
+          "type": "object"
+        },
+        "delete": {
+          "type": "boolean"
+        },
+        "id": {
+          "pattern": "^[a-z0-9]([a-z0-9._-]{0,126}[a-z0-9])?$",
+          "type": "string"
+        },
+        "merge": {
+          "type": "object"
+        },
+        "patch": {
+          "items": {
+            "$ref": "#/$defs/PatchOperation"
+          },
+          "maxItems": 200,
+          "minItems": 1,
+          "type": "array"
+        },
+        "reason": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "resource": {
+          "$ref": "#/$defs/ChangeSelector"
+        },
+        "target": {
+          "$ref": "#/$defs/TargetChange"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "ChangeSelector": {
+      "additionalProperties": false,
+      "properties": {
+        "group": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "namespace": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ],
+      "type": "object"
+    },
+    "PatchOperation": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "op": {
+          "enum": [
+            "add",
+            "remove",
+            "replace",
+            "move",
+            "copy",
+            "test"
+          ],
+          "type": "string"
+        },
+        "path": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "value": {}
+      },
+      "required": [
+        "op",
+        "path"
+      ],
+      "type": "object"
+    },
+    "TargetChange": {
+      "additionalProperties": false,
+      "properties": {
+        "add": {
+          "type": "object"
+        },
+        "remove": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "section": {
+          "enum": [
+            "serverVersion",
+            "apiDiscovery",
+            "storageClasses",
+            "csiDrivers",
+            "volumeSnapshotClasses",
+            "ingressClasses",
+            "gatewayClasses",
+            "runtimeClasses",
+            "namespacePolicies",
+            "nodePlatforms",
+            "resourceQuotas",
+            "admissionPolicies",
+            "priorityClasses",
+            "controllers"
+          ],
+          "type": "string"
+        },
+        "set": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "section"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "urn:kubetraverse:schema:change-set:0.1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Hypothetical changes to manifests or to a target profile.",
+  "properties": {
+    "assumptions": {
+      "items": {
+        "maxLength": 8192,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "changes": {
+      "items": {
+        "$ref": "#/$defs/Change"
+      },
+      "maxItems": 500,
+      "minItems": 1,
+      "type": "array"
+    },
+    "description": {
+      "maxLength": 8192,
+      "type": "string"
+    },
+    "kind": {
+      "const": "ChangeSet"
+    },
+    "schemaVersion": {
+      "pattern": "^0\\.1\\.\\d+$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "kind",
+    "changes"
+  ],
+  "title": "KubeTraverse change set",
+  "type": "object"
+}

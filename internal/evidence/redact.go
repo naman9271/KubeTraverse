@@ -4,7 +4,10 @@ import (
 	"strings"
 )
 
-const Marker = "<redacted>"
+const (
+	Marker           = "<redacted>"
+	SimulationPrefix = "simulation-"
+)
 
 const (
 	AnnotationIngressClass        = "kubernetes.io/ingress.class"
@@ -93,7 +96,44 @@ func Sanitize(group, kind string, body map[string]any) map[string]any {
 		}
 		return out
 	}
-	return retain(out, "apiVersion", "kind", "metadata")
+	kept := retain(out, "apiVersion", "kind", "metadata")
+	if spec := secretSource(group, kind, out["spec"]); len(spec) > 0 {
+		kept["spec"] = spec
+	}
+	return kept
+}
+
+func secretSource(group, kind string, v any) map[string]any {
+	spec, ok := v.(map[string]any)
+	if !ok {
+		return nil
+	}
+	switch group + "/" + kind {
+	case "external-secrets.io/SecretStore", "external-secrets.io/ClusterSecretStore":
+		providers, ok := spec["provider"].(map[string]any)
+		if !ok {
+			return nil
+		}
+		names := make(map[string]any, len(providers))
+		for name := range providers {
+			names[name] = Marker
+		}
+		return map[string]any{"provider": names}
+	case "secrets-store.csi.x-k8s.io/SecretProviderClass":
+		return retain(spec, "provider")
+	case "external-secrets.io/ExternalSecret":
+		out := map[string]any{}
+		if ref, ok := spec["secretStoreRef"].(map[string]any); ok {
+			out["secretStoreRef"] = retain(ref, "name", "kind")
+		}
+		if target, ok := spec["target"].(map[string]any); ok {
+			out["target"] = retain(target, "name")
+		}
+		return out
+	case "cert-manager.io/Certificate":
+		return retain(spec, "secretName")
+	}
+	return nil
 }
 
 func retain(in map[string]any, keys ...string) map[string]any {
@@ -180,14 +220,23 @@ func summarizeCRD(v any) any {
 func scrub(key string, v any) any {
 	switch key {
 	case "command", "args":
-		if _, ok := v.([]any); ok {
-			return Marker
-		}
+		return Marker
 	case "env":
 		if list, ok := v.([]any); ok {
 			return scrubEnv(list)
 		}
-	case "httpHeaders", "caBundle", "externalName":
+		return Marker
+	case "httpHeaders", "caBundle", "externalName", "volumeAttributes":
+		return Marker
+	case "httpGet":
+		if probe, ok := v.(map[string]any); ok {
+			return scrubProbe(probe)
+		}
+		return Marker
+	case "flexVolume":
+		if volume, ok := v.(map[string]any); ok {
+			return retain(volume, "driver", "fsType", "readOnly", "secretRef")
+		}
 		return Marker
 	}
 	switch t := v.(type) {
@@ -215,6 +264,17 @@ func scrub(key string, v any) any {
 		return out
 	}
 	return v
+}
+
+func scrubProbe(probe map[string]any) map[string]any {
+	out := retain(probe, "host", "path", "port", "scheme")
+	if path, ok := out["path"].(string); ok {
+		out["path"], _, _ = strings.Cut(path, "?")
+	}
+	if _, ok := probe["httpHeaders"]; ok {
+		out["httpHeaders"] = Marker
+	}
+	return out
 }
 
 func scrubEnv(list []any) []any {

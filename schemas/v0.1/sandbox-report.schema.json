@@ -1,0 +1,227 @@
+{
+  "$defs": {
+    "ResourceKey": {
+      "additionalProperties": false,
+      "properties": {
+        "group": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "namespace": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "group",
+        "kind",
+        "name"
+      ],
+      "type": "object"
+    },
+    "SandboxCluster": {
+      "additionalProperties": false,
+      "properties": {
+        "kubernetesVersion": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "nodeImage": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "profileDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "provider": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "name"
+      ],
+      "type": "object"
+    },
+    "SandboxResult": {
+      "additionalProperties": false,
+      "properties": {
+        "actual": {
+          "enum": [
+            "ready",
+            "rejected",
+            "not_ready",
+            "created",
+            "not_tested"
+          ],
+          "type": "string"
+        },
+        "agreement": {
+          "enum": [
+            "agrees",
+            "disagrees",
+            "undetermined"
+          ],
+          "type": "string"
+        },
+        "predicted": {
+          "enum": [
+            "blocked",
+            "at_risk",
+            "undetermined",
+            "no_known_blocker"
+          ],
+          "type": "string"
+        },
+        "reasons": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "resource": {
+          "$ref": "#/$defs/ResourceKey"
+        },
+        "workload": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "resource",
+        "workload",
+        "predicted",
+        "actual",
+        "agreement"
+      ],
+      "type": "object"
+    },
+    "ToolInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "rulesetVersion": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "rulesetVersion"
+      ],
+      "type": "object"
+    },
+    "digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "timestamp": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$",
+      "type": "string"
+    }
+  },
+  "$id": "urn:kubetraverse:schema:sandbox-report:0.1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Predicted and actual results on a disposable cluster.",
+  "properties": {
+    "agreements": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "cluster": {
+      "$ref": "#/$defs/SandboxCluster"
+    },
+    "disagreements": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "failed": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "inputDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "kind": {
+      "const": "SandboxReport"
+    },
+    "limitations": {
+      "items": {
+        "maxLength": 8192,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "removed": {
+      "type": "boolean"
+    },
+    "results": {
+      "items": {
+        "$ref": "#/$defs/SandboxResult"
+      },
+      "type": "array"
+    },
+    "schemaVersion": {
+      "pattern": "^0\\.1\\.\\d+$",
+      "type": "string"
+    },
+    "startedAt": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "tool": {
+      "$ref": "#/$defs/ToolInfo"
+    },
+    "undetermined": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "waitedSeconds": {
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "kind",
+    "tool",
+    "startedAt",
+    "cluster",
+    "inputDigest",
+    "waitedSeconds",
+    "results",
+    "agreements",
+    "disagreements",
+    "undetermined",
+    "failed",
+    "removed",
+    "limitations"
+  ],
+  "title": "KubeTraverse sandbox report",
+  "type": "object"
+}

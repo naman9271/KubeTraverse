@@ -1,0 +1,476 @@
+{
+  "$defs": {
+    "Change": {
+      "additionalProperties": false,
+      "properties": {
+        "assumptions": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "create": {
+          "type": "object"
+        },
+        "delete": {
+          "type": "boolean"
+        },
+        "id": {
+          "pattern": "^[a-z0-9]([a-z0-9._-]{0,126}[a-z0-9])?$",
+          "type": "string"
+        },
+        "merge": {
+          "type": "object"
+        },
+        "patch": {
+          "items": {
+            "$ref": "#/$defs/PatchOperation"
+          },
+          "maxItems": 200,
+          "minItems": 1,
+          "type": "array"
+        },
+        "reason": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "resource": {
+          "$ref": "#/$defs/ChangeSelector"
+        },
+        "target": {
+          "$ref": "#/$defs/TargetChange"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "ChangeSelector": {
+      "additionalProperties": false,
+      "properties": {
+        "group": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "namespace": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ],
+      "type": "object"
+    },
+    "ManualStep": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "findingIds": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "problem": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "remediation": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "resource": {
+          "$ref": "#/$defs/ResourceKey"
+        },
+        "ruleId": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "ruleId",
+        "findingIds",
+        "resource",
+        "field",
+        "problem",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "OutcomeCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "failBlocker": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "failInformation": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "failWarning": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "pass": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "suppressed": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unknownBlocker": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unknownInformation": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unknownWarning": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "pass",
+        "failBlocker",
+        "failWarning",
+        "failInformation",
+        "unknownBlocker",
+        "unknownWarning",
+        "unknownInformation",
+        "suppressed"
+      ],
+      "type": "object"
+    },
+    "PatchOperation": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "op": {
+          "enum": [
+            "add",
+            "remove",
+            "replace",
+            "move",
+            "copy",
+            "test"
+          ],
+          "type": "string"
+        },
+        "path": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "value": {}
+      },
+      "required": [
+        "op",
+        "path"
+      ],
+      "type": "object"
+    },
+    "ResourceKey": {
+      "additionalProperties": false,
+      "properties": {
+        "group": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "namespace": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "group",
+        "kind",
+        "name"
+      ],
+      "type": "object"
+    },
+    "Suggestion": {
+      "additionalProperties": false,
+      "properties": {
+        "changes": {
+          "items": {
+            "$ref": "#/$defs/Change"
+          },
+          "type": "array"
+        },
+        "expectedImprovement": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "field": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "findingIds": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "id": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "introducedFindingIds": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "namespaceSelector": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "preconditions": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "problem": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "rationale": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "replacedBy": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "replaces": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "resolvedFindingIds": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "resource": {
+          "$ref": "#/$defs/ResourceKey"
+        },
+        "ruleId": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "sideEffects": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "simulation": {
+          "enum": [
+            "improves",
+            "no_effect",
+            "makes_worse",
+            "not_simulated"
+          ],
+          "type": "string"
+        },
+        "unsupportedAssumptions": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "ruleId",
+        "findingIds",
+        "resource",
+        "field",
+        "problem",
+        "rationale",
+        "preconditions",
+        "sideEffects",
+        "unsupportedAssumptions",
+        "expectedImprovement",
+        "changes",
+        "simulation"
+      ],
+      "type": "object"
+    },
+    "TargetChange": {
+      "additionalProperties": false,
+      "properties": {
+        "add": {
+          "type": "object"
+        },
+        "remove": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "section": {
+          "enum": [
+            "serverVersion",
+            "apiDiscovery",
+            "storageClasses",
+            "csiDrivers",
+            "volumeSnapshotClasses",
+            "ingressClasses",
+            "gatewayClasses",
+            "runtimeClasses",
+            "namespacePolicies",
+            "nodePlatforms",
+            "resourceQuotas",
+            "admissionPolicies",
+            "priorityClasses",
+            "controllers"
+          ],
+          "type": "string"
+        },
+        "set": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "section"
+      ],
+      "type": "object"
+    },
+    "ToolInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "rulesetVersion": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "rulesetVersion"
+      ],
+      "type": "object"
+    },
+    "digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    }
+  },
+  "$id": "urn:kubetraverse:schema:remediation-report:0.1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Suggested changes for findings, and the findings that need a person.",
+  "properties": {
+    "after": {
+      "$ref": "#/$defs/OutcomeCounts"
+    },
+    "before": {
+      "$ref": "#/$defs/OutcomeCounts"
+    },
+    "kind": {
+      "const": "RemediationReport"
+    },
+    "limitations": {
+      "items": {
+        "maxLength": 8192,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "manual": {
+      "items": {
+        "$ref": "#/$defs/ManualStep"
+      },
+      "type": "array"
+    },
+    "reportDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "schemaVersion": {
+      "pattern": "^0\\.1\\.\\d+$",
+      "type": "string"
+    },
+    "simulated": {
+      "type": "boolean"
+    },
+    "suggestions": {
+      "items": {
+        "$ref": "#/$defs/Suggestion"
+      },
+      "type": "array"
+    },
+    "targetProfile": {
+      "maxLength": 8192,
+      "type": "string"
+    },
+    "tool": {
+      "$ref": "#/$defs/ToolInfo"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "kind",
+    "tool",
+    "reportDigest",
+    "targetProfile",
+    "simulated",
+    "suggestions",
+    "manual",
+    "limitations"
+  ],
+  "title": "KubeTraverse remediation report",
+  "type": "object"
+}

@@ -1,0 +1,371 @@
+{
+  "$defs": {
+    "MatrixCell": {
+      "additionalProperties": false,
+      "properties": {
+        "findings": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "message": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "pass",
+            "fail",
+            "unknown",
+            "not_applicable",
+            "skipped"
+          ],
+          "type": "string"
+        },
+        "profileId": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "remediation": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "blocker",
+            "warning",
+            "information"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "profileId",
+        "outcome"
+      ],
+      "type": "object"
+    },
+    "MatrixRow": {
+      "additionalProperties": false,
+      "properties": {
+        "cells": {
+          "items": {
+            "$ref": "#/$defs/MatrixCell"
+          },
+          "type": "array"
+        },
+        "requirement": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "requirement",
+        "cells"
+      ],
+      "type": "object"
+    },
+    "MatrixTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "atRiskResources": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "blockedResources": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "collectedAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "counts": {
+          "$ref": "#/$defs/OutcomeCounts"
+        },
+        "coverageState": {
+          "enum": [
+            "complete",
+            "partial",
+            "forbidden",
+            "unavailable",
+            "not_served",
+            "not_collected"
+          ],
+          "type": "string"
+        },
+        "missingSections": {
+          "items": {
+            "enum": [
+              "serverVersion",
+              "apiDiscovery",
+              "storageClasses",
+              "csiDrivers",
+              "volumeSnapshotClasses",
+              "ingressClasses",
+              "gatewayClasses",
+              "runtimeClasses",
+              "namespacePolicies",
+              "nodePlatforms",
+              "resourceQuotas",
+              "admissionPolicies",
+              "priorityClasses",
+              "controllers"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "policyPassed": {
+          "type": "boolean"
+        },
+        "profileDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "profileId": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "profileOrigin": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "stale": {
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "assessed",
+            "unavailable"
+          ],
+          "type": "string"
+        },
+        "undeterminedResources": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "verdict": {
+          "enum": [
+            "blocked",
+            "at_risk",
+            "undetermined",
+            "no_known_blocker",
+            "not_assessed"
+          ],
+          "type": "string"
+        },
+        "withoutFindings": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "status",
+        "verdict",
+        "withoutFindings",
+        "blockedResources",
+        "atRiskResources",
+        "undeterminedResources",
+        "policyPassed"
+      ],
+      "type": "object"
+    },
+    "OutcomeCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "failBlocker": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "failInformation": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "failWarning": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "pass": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "suppressed": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unknownBlocker": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unknownInformation": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unknownWarning": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "pass",
+        "failBlocker",
+        "failWarning",
+        "failInformation",
+        "unknownBlocker",
+        "unknownWarning",
+        "unknownInformation",
+        "suppressed"
+      ],
+      "type": "object"
+    },
+    "PolicyResult": {
+      "additionalProperties": false,
+      "properties": {
+        "failOn": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "maxEvidenceAge": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "mode": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "notes": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "reasons": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "unknownPolicy": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "failOn",
+        "unknownPolicy",
+        "passed"
+      ],
+      "type": "object"
+    },
+    "ToolInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "rulesetVersion": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "rulesetVersion"
+      ],
+      "type": "object"
+    },
+    "digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "timestamp": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$",
+      "type": "string"
+    }
+  },
+  "$id": "urn:kubetraverse:schema:matrix-report:0.1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One manifest set against several targets.",
+  "properties": {
+    "assessedAt": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "excludedObjects": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "inputDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "kind": {
+      "const": "MatrixReport"
+    },
+    "limitations": {
+      "items": {
+        "maxLength": 8192,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "objects": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "policy": {
+      "$ref": "#/$defs/PolicyResult"
+    },
+    "requirements": {
+      "items": {
+        "$ref": "#/$defs/MatrixRow"
+      },
+      "type": "array"
+    },
+    "schemaVersion": {
+      "pattern": "^0\\.1\\.\\d+$",
+      "type": "string"
+    },
+    "targets": {
+      "items": {
+        "$ref": "#/$defs/MatrixTarget"
+      },
+      "type": "array"
+    },
+    "tool": {
+      "$ref": "#/$defs/ToolInfo"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "kind",
+    "tool",
+    "assessedAt",
+    "inputDigest",
+    "objects",
+    "excludedObjects",
+    "targets",
+    "requirements",
+    "policy",
+    "limitations"
+  ],
+  "title": "KubeTraverse matrix report",
+  "type": "object"
+}

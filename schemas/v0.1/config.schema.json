@@ -12,6 +12,13 @@
     "kind": {
       "const": "KubeTraverseConfig"
     },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "standard",
+        "strict"
+      ]
+    },
     "failOn": {
       "type": "string",
       "enum": [
@@ -92,7 +99,7 @@
         "properties": {
           "ruleId": {
             "type": "string",
-            "pattern": "^KT-[A-Z]+-\\d{3}$"
+            "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-\\d{3}$"
           },
           "resource": {
             "$ref": "#/$defs/selector"

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/naman9271/kubetraverse/internal/batch"
 	"github.com/naman9271/kubetraverse/pkg/contract"
 )
 
@@ -41,6 +42,63 @@ func Digest(v any) (string, error) {
 		return "", err
 	}
 	return DigestBytes(raw), nil
+}
+
+func DigestList[T any](n int, item func(int) T) (string, error) {
+	return digestList(nil, n, item, nil)
+}
+
+func ReportDigest(r *contract.Report) (string, error) {
+	const mark = `"findings":[]`
+	outer := *r
+	outer.Findings = []contract.Finding{}
+	frame, err := Canonical(&outer)
+	if err != nil {
+		return "", err
+	}
+	before, after, ok := bytes.Cut(frame, []byte(mark))
+	if !ok || len(r.Findings) == 0 || bytes.Contains(after, []byte(mark)) {
+		return Digest(r)
+	}
+	return digestList(append(before, `"findings":`...), len(r.Findings), func(i int) *contract.Finding { return &r.Findings[i] }, after)
+}
+
+func digestList[T any](before []byte, n int, item func(int) T, after []byte) (string, error) {
+	type part struct {
+		raw []byte
+		err error
+	}
+	sum := sha256.New()
+	sum.Write(before)
+	sum.Write([]byte("["))
+	first := true
+	var failed error
+	batch.Ordered(n, func(from, to int) part {
+		var out []byte
+		for i := from; i < to; i++ {
+			raw, err := Canonical(item(i))
+			if err != nil {
+				return part{err: err}
+			}
+			if i > from {
+				out = append(out, ',')
+			}
+			out = append(out, raw...)
+		}
+		return part{raw: out}
+	}, func(p part) {
+		if failed == nil {
+			failed = p.err
+		}
+		if !first {
+			sum.Write([]byte(","))
+		}
+		first = false
+		sum.Write(p.raw)
+	})
+	sum.Write([]byte("]"))
+	sum.Write(after)
+	return Algorithm + ":" + hex.EncodeToString(sum.Sum(nil)), failed
 }
 
 func DigestBytes(raw []byte) string {

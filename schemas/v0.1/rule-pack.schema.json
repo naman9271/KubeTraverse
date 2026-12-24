@@ -1,0 +1,253 @@
+{
+  "$defs": {
+    "PackedMatch": {
+      "additionalProperties": false,
+      "properties": {
+        "group": {
+          "maxLength": 253,
+          "type": "string"
+        },
+        "kinds": {
+          "items": {
+            "pattern": "^[A-Za-z][A-Za-z0-9]{0,62}$",
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "type": "array"
+        },
+        "scope": {
+          "enum": [
+            "object",
+            "podTemplate",
+            "container"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "kinds"
+      ],
+      "type": "object"
+    },
+    "PackedRequired": {
+      "additionalProperties": false,
+      "properties": {
+        "capability": {
+          "enum": [
+            "storageClass",
+            "csiDriver",
+            "ingressClass",
+            "gatewayClass",
+            "runtimeClass",
+            "priorityClass",
+            "volumeSnapshotClass",
+            "controller",
+            "apiGroup",
+            "nodeArchitecture"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 253,
+          "minLength": 1,
+          "type": "string"
+        },
+        "path": {
+          "maxLength": 512,
+          "pattern": "^(/[^/]+)+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "capability"
+      ],
+      "type": "object"
+    },
+    "PackedRule": {
+      "additionalProperties": false,
+      "properties": {
+        "assert": {
+          "items": {
+            "$ref": "#/$defs/PackedTest"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "type": "array"
+        },
+        "category": {
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "type": "string"
+        },
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 64,
+          "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-\\d{3}$",
+          "type": "string"
+        },
+        "limitations": {
+          "items": {
+            "maxLength": 1024,
+            "type": "string"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
+        "match": {
+          "$ref": "#/$defs/PackedMatch"
+        },
+        "message": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "problem": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "type": "string"
+        },
+        "references": {
+          "items": {
+            "maxLength": 1024,
+            "type": "string"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
+        "remediation": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "type": "string"
+        },
+        "requires": {
+          "$ref": "#/$defs/PackedRequired"
+        },
+        "severity": {
+          "enum": [
+            "blocker",
+            "warning",
+            "information"
+          ],
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 160,
+          "minLength": 1,
+          "type": "string"
+        },
+        "version": {
+          "pattern": "^\\d{1,4}$",
+          "type": "string"
+        },
+        "when": {
+          "items": {
+            "$ref": "#/$defs/PackedTest"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "title",
+        "category",
+        "problem",
+        "severity",
+        "match",
+        "message"
+      ],
+      "type": "object"
+    },
+    "PackedTest": {
+      "additionalProperties": false,
+      "properties": {
+        "operator": {
+          "enum": [
+            "Exists",
+            "NotExists",
+            "In",
+            "NotIn",
+            "Matches",
+            "NotMatches",
+            "HasPrefix",
+            "NotHasPrefix"
+          ],
+          "type": "string"
+        },
+        "path": {
+          "maxLength": 512,
+          "pattern": "^(/[^/]+)+$",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "maxLength": 512,
+            "type": "string"
+          },
+          "maxItems": 100,
+          "type": "array"
+        }
+      },
+      "required": [
+        "path",
+        "operator"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "urn:kubetraverse:schema:rule-pack:0.1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Declarative portability rules that are evaluated without running code.",
+  "properties": {
+    "description": {
+      "maxLength": 8192,
+      "type": "string"
+    },
+    "kind": {
+      "const": "RulePack"
+    },
+    "minRuleset": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "type": "string"
+    },
+    "name": {
+      "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$",
+      "type": "string"
+    },
+    "rules": {
+      "items": {
+        "$ref": "#/$defs/PackedRule"
+      },
+      "maxItems": 200,
+      "minItems": 1,
+      "type": "array"
+    },
+    "schemaVersion": {
+      "pattern": "^0\\.1\\.\\d+$",
+      "type": "string"
+    },
+    "version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "kind",
+    "name",
+    "version",
+    "rules"
+  ],
+  "title": "KubeTraverse rule pack",
+  "type": "object"
+}

@@ -1,0 +1,375 @@
+{
+  "$defs": {
+    "ChangeEffect": {
+      "additionalProperties": false,
+      "properties": {
+        "affected": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "assumptions": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "description": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "introduced": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "reason": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "resolved": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "affected",
+        "resolved",
+        "introduced"
+      ],
+      "type": "object"
+    },
+    "OutcomeCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "failBlocker": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "failInformation": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "failWarning": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "pass": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "suppressed": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unknownBlocker": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unknownInformation": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unknownWarning": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "pass",
+        "failBlocker",
+        "failWarning",
+        "failInformation",
+        "unknownBlocker",
+        "unknownWarning",
+        "unknownInformation",
+        "suppressed"
+      ],
+      "type": "object"
+    },
+    "PolicyResult": {
+      "additionalProperties": false,
+      "properties": {
+        "failOn": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "maxEvidenceAge": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "mode": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "notes": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "reasons": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "unknownPolicy": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "failOn",
+        "unknownPolicy",
+        "passed"
+      ],
+      "type": "object"
+    },
+    "ResourceKey": {
+      "additionalProperties": false,
+      "properties": {
+        "group": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "namespace": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "group",
+        "kind",
+        "name"
+      ],
+      "type": "object"
+    },
+    "SimulatedFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "message": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "pass",
+            "fail",
+            "unknown",
+            "not_applicable",
+            "skipped"
+          ],
+          "type": "string"
+        },
+        "resource": {
+          "$ref": "#/$defs/ResourceKey"
+        },
+        "ruleId": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "blocker",
+            "warning",
+            "information"
+          ],
+          "type": "string"
+        },
+        "transition": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "ruleId",
+        "resource",
+        "field",
+        "outcome",
+        "severity",
+        "message",
+        "transition"
+      ],
+      "type": "object"
+    },
+    "ToolInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "rulesetVersion": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "rulesetVersion"
+      ],
+      "type": "object"
+    },
+    "digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    }
+  },
+  "$id": "urn:kubetraverse:schema:simulation-report:0.1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The calculated effect of hypothetical changes. Nothing in it was observed.",
+  "properties": {
+    "after": {
+      "$ref": "#/$defs/OutcomeCounts"
+    },
+    "assumptions": {
+      "items": {
+        "maxLength": 8192,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "before": {
+      "$ref": "#/$defs/OutcomeCounts"
+    },
+    "changes": {
+      "items": {
+        "$ref": "#/$defs/ChangeEffect"
+      },
+      "type": "array"
+    },
+    "changesDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "description": {
+      "maxLength": 8192,
+      "type": "string"
+    },
+    "inputDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "introduced": {
+      "items": {
+        "$ref": "#/$defs/SimulatedFinding"
+      },
+      "type": "array"
+    },
+    "kind": {
+      "const": "SimulationReport"
+    },
+    "limitations": {
+      "items": {
+        "maxLength": 8192,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "policy": {
+      "$ref": "#/$defs/PolicyResult"
+    },
+    "profileDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "remaining": {
+      "items": {
+        "$ref": "#/$defs/SimulatedFinding"
+      },
+      "type": "array"
+    },
+    "resolved": {
+      "items": {
+        "$ref": "#/$defs/SimulatedFinding"
+      },
+      "type": "array"
+    },
+    "schemaVersion": {
+      "pattern": "^0\\.1\\.\\d+$",
+      "type": "string"
+    },
+    "simulated": {
+      "type": "boolean"
+    },
+    "targetProfile": {
+      "maxLength": 8192,
+      "type": "string"
+    },
+    "tool": {
+      "$ref": "#/$defs/ToolInfo"
+    },
+    "unsettled": {
+      "items": {
+        "$ref": "#/$defs/SimulatedFinding"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "kind",
+    "tool",
+    "simulated",
+    "targetProfile",
+    "profileDigest",
+    "inputDigest",
+    "changesDigest",
+    "before",
+    "after",
+    "changes",
+    "resolved",
+    "remaining",
+    "introduced",
+    "unsettled",
+    "policy",
+    "assumptions",
+    "limitations"
+  ],
+  "title": "KubeTraverse simulation report",
+  "type": "object"
+}

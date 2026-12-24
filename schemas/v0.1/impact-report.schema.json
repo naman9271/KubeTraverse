@@ -1,0 +1,177 @@
+{
+  "$defs": {
+    "AffectedResource": {
+      "additionalProperties": false,
+      "properties": {
+        "certainty": {
+          "enum": [
+            "confirmed",
+            "potential"
+          ],
+          "type": "string"
+        },
+        "direct": {
+          "type": "boolean"
+        },
+        "path": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "resource": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "workload": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "resource",
+        "workload",
+        "direct",
+        "certainty",
+        "path"
+      ],
+      "type": "object"
+    },
+    "DependencyImpact": {
+      "additionalProperties": false,
+      "properties": {
+        "affected": {
+          "items": {
+            "$ref": "#/$defs/AffectedResource"
+          },
+          "type": "array"
+        },
+        "confirmed": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "dependency": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "dependsOn": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "description": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "omitted": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "potential": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "supplied": {
+          "type": "boolean"
+        },
+        "workloads": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "dependency",
+        "kind",
+        "supplied",
+        "confirmed",
+        "potential",
+        "workloads"
+      ],
+      "type": "object"
+    },
+    "ToolInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "rulesetVersion": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "rulesetVersion"
+      ],
+      "type": "object"
+    },
+    "digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    }
+  },
+  "$id": "urn:kubetraverse:schema:impact-report:0.1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What depends on a resource or on an external capability.",
+  "properties": {
+    "dependencies": {
+      "items": {
+        "$ref": "#/$defs/DependencyImpact"
+      },
+      "type": "array"
+    },
+    "inputDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "kind": {
+      "const": "ImpactReport"
+    },
+    "limitations": {
+      "items": {
+        "maxLength": 8192,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "schemaVersion": {
+      "pattern": "^0\\.1\\.\\d+$",
+      "type": "string"
+    },
+    "targetProfile": {
+      "maxLength": 8192,
+      "type": "string"
+    },
+    "tool": {
+      "$ref": "#/$defs/ToolInfo"
+    },
+    "totalWorkloads": {
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "kind",
+    "tool",
+    "inputDigest",
+    "totalWorkloads",
+    "dependencies",
+    "limitations"
+  ],
+  "title": "KubeTraverse impact report",
+  "type": "object"
+}

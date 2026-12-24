@@ -30,6 +30,8 @@ type FindingChange struct {
 	AfterOutcome     Outcome     `json:"afterOutcome,omitempty"`
 	BeforeSeverity   Severity    `json:"beforeSeverity,omitempty"`
 	Severity         Severity    `json:"severity"`
+	BeforeConfidence Confidence  `json:"beforeConfidence,omitempty"`
+	AfterConfidence  Confidence  `json:"afterConfidence,omitempty"`
 	BeforeSuppressed bool        `json:"beforeSuppressed,omitempty"`
 	AfterSuppressed  bool        `json:"afterSuppressed,omitempty"`
 	Equivalent       bool        `json:"equivalent"`

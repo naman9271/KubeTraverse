@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf8"
+
+	"github.com/naman9271/kubetraverse/pkg/contract"
 )
 
 const canary = "CANARY-7f3a"
@@ -29,6 +31,9 @@ func TestSanitizeRemovesValues(t *testing.T) {
 		{"cron job", "batch", "CronJob", `{"metadata":{"name":"x"},"spec":{"jobTemplate":{"spec":{"template":{"spec":` + podSpec + `}}}}}`, `"image":"b"`},
 		{"custom resource", "example.test", "Widget", `{"metadata":{"name":"x"},"spec":{"password":"CANARY"},"extra":"CANARY"}`, `"name":"x"`},
 		{"storage class", "storage.k8s.io", "StorageClass", `{"metadata":{"name":"x"},"provisioner":"p","parameters":{"secret":"CANARY"}}`, `"provisioner":"p"`},
+		{"command of another type", "", "Pod", `{"spec":{"containers":[{"name":"a","command":"CANARY","args":{"x":"CANARY"},"env":{"A":"CANARY"}}]}}`, `"command":"<redacted>"`},
+		{"volume options", "", "Pod", `{"spec":{"volumes":[{"name":"a","csi":{"driver":"d","volumeAttributes":{"k":"CANARY"}}},{"name":"b","flexVolume":{"driver":"f","options":{"k":"CANARY"}}},{"name":"c","csi":{"driver":"d","volumeAttributes":"CANARY"}}]}}`, `"driver":"f"`},
+		{"probe address", "", "Pod", `{"spec":{"containers":[{"livenessProbe":{"httpGet":{"path":"/ready?token=CANARY","port":1}},"lifecycle":{"preStop":{"httpGet":"CANARY"}}}]}}`, `"path":"/ready"`},
 		{"webhook", "admissionregistration.k8s.io", "MutatingWebhookConfiguration", `{"metadata":{"name":"x"},"webhooks":[{"name":"w","clientConfig":{"caBundle":"CANARY"}}]}`, `"name":"w"`},
 	}
 	for _, c := range cases {
@@ -109,5 +114,21 @@ func TestDigestIsCanonical(t *testing.T) {
 	}{[]any{"<x>", nil}, 1})
 	if a != b {
 		t.Fatalf("equal values have digests %s and %s", a, b)
+	}
+}
+
+func TestReportDigestEqualsTheDigestOfTheWholeReport(t *testing.T) {
+	for _, count := range []int{0, 1, 700} {
+		r := &contract.Report{SchemaVersion: "1", Kind: `"findings":[]`, Findings: []contract.Finding{}}
+		for i := range count {
+			r.Findings = append(r.Findings, contract.Finding{ID: strings.Repeat("a", i%7), Conditions: []string{`"findings":[]`, "<b>"}})
+		}
+		want, err := Digest(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, err := ReportDigest(r); err != nil || got != want {
+			t.Errorf("%d findings: want %s, got %s, %v", count, want, got, err)
+		}
 	}
 }

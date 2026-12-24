@@ -1,0 +1,401 @@
+{
+  "$defs": {
+    "Finding": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "conditions": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "type": "string"
+        },
+        "dependencyPath": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "evidenceIds": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "field": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "limitations": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "message": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "missingEvidence": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "origin": {
+          "$ref": "#/$defs/ResourceOrigin"
+        },
+        "outcome": {
+          "enum": [
+            "pass",
+            "fail",
+            "unknown",
+            "not_applicable",
+            "skipped"
+          ],
+          "type": "string"
+        },
+        "remediation": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "resource": {
+          "$ref": "#/$defs/ResourceKey"
+        },
+        "rootCauseId": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "ruleId": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "ruleVersion": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "blocker",
+            "warning",
+            "information"
+          ],
+          "type": "string"
+        },
+        "suppression": {
+          "$ref": "#/$defs/SuppressionNote"
+        },
+        "targetProfile": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "ruleId",
+        "ruleVersion",
+        "category",
+        "outcome",
+        "severity",
+        "resource",
+        "field",
+        "targetProfile",
+        "evidenceIds",
+        "message"
+      ],
+      "type": "object"
+    },
+    "PassportPack": {
+      "additionalProperties": false,
+      "properties": {
+        "digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "digest"
+      ],
+      "type": "object"
+    },
+    "PolicyResult": {
+      "additionalProperties": false,
+      "properties": {
+        "failOn": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "maxEvidenceAge": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "mode": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "notes": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "reasons": {
+          "items": {
+            "maxLength": 8192,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "unknownPolicy": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "failOn",
+        "unknownPolicy",
+        "passed"
+      ],
+      "type": "object"
+    },
+    "ProviderDependency": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "field": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "provider": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "resource": {
+          "$ref": "#/$defs/ResourceKey"
+        },
+        "value": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "category",
+        "value",
+        "resource",
+        "field"
+      ],
+      "type": "object"
+    },
+    "ResourceKey": {
+      "additionalProperties": false,
+      "properties": {
+        "group": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "namespace": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "group",
+        "kind",
+        "name"
+      ],
+      "type": "object"
+    },
+    "ResourceOrigin": {
+      "additionalProperties": false,
+      "properties": {
+        "documentIndex": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "itemPath": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "line": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "path": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "template": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "documentIndex"
+      ],
+      "type": "object"
+    },
+    "SuppressionNote": {
+      "additionalProperties": false,
+      "properties": {
+        "author": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "expires": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "type": "object"
+    },
+    "ToolInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "rulesetVersion": {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "rulesetVersion"
+      ],
+      "type": "object"
+    },
+    "digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    }
+  },
+  "$id": "urn:kubetraverse:schema:scan-report:0.1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Provider dependencies and rule pack results without a target.",
+  "properties": {
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/Finding"
+      },
+      "type": "array"
+    },
+    "inputDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "kind": {
+      "const": "ScanReport"
+    },
+    "limitations": {
+      "items": {
+        "maxLength": 8192,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "objects": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "policy": {
+      "$ref": "#/$defs/PolicyResult"
+    },
+    "providerDependencies": {
+      "items": {
+        "$ref": "#/$defs/ProviderDependency"
+      },
+      "type": "array"
+    },
+    "rulePacks": {
+      "items": {
+        "$ref": "#/$defs/PassportPack"
+      },
+      "type": "array"
+    },
+    "schemaVersion": {
+      "pattern": "^0\\.1\\.\\d+$",
+      "type": "string"
+    },
+    "tool": {
+      "$ref": "#/$defs/ToolInfo"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "kind",
+    "tool",
+    "inputDigest",
+    "objects",
+    "providerDependencies",
+    "rulePacks",
+    "findings",
+    "policy",
+    "limitations"
+  ],
+  "title": "KubeTraverse scan report",
+  "type": "object"
+}

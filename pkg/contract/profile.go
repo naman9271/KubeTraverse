@@ -40,6 +40,9 @@ const (
 	SectionNamespacePolicies     Section = "namespacePolicies"
 	SectionNodePlatforms         Section = "nodePlatforms"
 	SectionResourceQuotas        Section = "resourceQuotas"
+	SectionAdmissionPolicies     Section = "admissionPolicies"
+	SectionPriorityClasses       Section = "priorityClasses"
+	SectionControllers           Section = "controllers"
 )
 
 func Sections() []Section {
@@ -55,6 +58,9 @@ func Sections() []Section {
 		SectionNamespacePolicies,
 		SectionNodePlatforms,
 		SectionResourceQuotas,
+		SectionAdmissionPolicies,
+		SectionPriorityClasses,
+		SectionControllers,
 	}
 }
 
@@ -109,12 +115,13 @@ type APIResource struct {
 }
 
 type StorageClass struct {
-	Name                 string `json:"name"`
-	Provisioner          string `json:"provisioner"`
-	Default              bool   `json:"default"`
-	VolumeBindingMode    string `json:"volumeBindingMode,omitempty"`
-	ReclaimPolicy        string `json:"reclaimPolicy,omitempty"`
-	AllowVolumeExpansion bool   `json:"allowVolumeExpansion"`
+	Name                 string   `json:"name"`
+	Provisioner          string   `json:"provisioner"`
+	Default              bool     `json:"default"`
+	VolumeBindingMode    string   `json:"volumeBindingMode,omitempty"`
+	ReclaimPolicy        string   `json:"reclaimPolicy,omitempty"`
+	AllowVolumeExpansion bool     `json:"allowVolumeExpansion"`
+	Zones                []string `json:"zones,omitempty"`
 }
 
 type CSIDriver struct {
@@ -159,6 +166,82 @@ type NodePlatforms struct {
 	Platforms         []Platform     `json:"platforms"`
 	ExtendedResources []string       `json:"extendedResources,omitempty"`
 	TopologyKeys      []TopologyFact `json:"topologyKeys,omitempty"`
+	Groups            []NodeGroup    `json:"groups,omitempty"`
+	GroupsTruncated   bool           `json:"groupsTruncated,omitempty"`
+}
+
+type NodeGroup struct {
+	OS           string  `json:"os"`
+	Architecture string  `json:"architecture"`
+	Zone         string  `json:"zone,omitempty"`
+	Region       string  `json:"region,omitempty"`
+	Taints       []Taint `json:"taints,omitempty"`
+	CPUMillis    int64   `json:"cpuMillis"`
+	MemoryMiB    int64   `json:"memoryMiB"`
+}
+
+type Taint struct {
+	Key    string `json:"key"`
+	Value  string `json:"value,omitempty"`
+	Effect string `json:"effect"`
+}
+
+type AdmissionType string
+
+const (
+	AdmissionValidating AdmissionType = "validating"
+	AdmissionMutating   AdmissionType = "mutating"
+	AdmissionPolicy     AdmissionType = "policy"
+)
+
+type BackendState string
+
+const (
+	BackendReady       BackendState = "ready"
+	BackendUnavailable BackendState = "unavailable"
+	BackendUnknown     BackendState = "unknown"
+	BackendExternal    BackendState = "external"
+	BackendBuiltin     BackendState = "builtin"
+)
+
+type AdmissionControl struct {
+	Name              string          `json:"name"`
+	Configuration     string          `json:"configuration"`
+	Type              AdmissionType   `json:"type"`
+	FailurePolicy     string          `json:"failurePolicy"`
+	Rules             []AdmissionRule `json:"rules"`
+	NamespaceSelector []LabelMatch    `json:"namespaceSelector,omitempty"`
+	ObjectSelector    []LabelMatch    `json:"objectSelector,omitempty"`
+	Conditional       bool            `json:"conditional,omitempty"`
+	Actions           []string        `json:"actions,omitempty"`
+	Service           string          `json:"service,omitempty"`
+	Backend           BackendState    `json:"backend"`
+}
+
+type AdmissionRule struct {
+	Groups     []string `json:"groups"`
+	Versions   []string `json:"versions"`
+	Resources  []string `json:"resources"`
+	Operations []string `json:"operations"`
+	Scope      string   `json:"scope,omitempty"`
+}
+
+type LabelMatch struct {
+	Key      string   `json:"key"`
+	Operator string   `json:"operator"`
+	Values   []string `json:"values,omitempty"`
+}
+
+type PriorityClass struct {
+	Name    string `json:"name"`
+	Default bool   `json:"default"`
+}
+
+type Controller struct {
+	Name    string `json:"name"`
+	Kind    string `json:"kind"`
+	Desired int    `json:"desired"`
+	Ready   int    `json:"ready"`
 }
 
 type Platform struct {
@@ -194,6 +277,9 @@ type Capabilities struct {
 	NodePlatforms         Capability[NodePlatforms]         `json:"nodePlatforms"`
 	ResourceQuotas        Capability[[]ResourceQuota]       `json:"resourceQuotas"`
 	LoadBalancer          Capability[LoadBalancer]          `json:"loadBalancer"`
+	AdmissionPolicies     Capability[[]AdmissionControl]    `json:"admissionPolicies,omitzero"`
+	PriorityClasses       Capability[[]PriorityClass]       `json:"priorityClasses,omitzero"`
+	Controllers           Capability[[]Controller]          `json:"controllers,omitzero"`
 }
 
 type EvidenceSource string
@@ -204,6 +290,8 @@ const (
 	SourceManifests     EvidenceSource = "manifest-bundle"
 	SourceExample       EvidenceSource = "illustrative-example"
 	SourceDryRun        EvidenceSource = "server-dry-run"
+	SourceExternal      EvidenceSource = "external-test"
+	SourceSimulation    EvidenceSource = "simulation"
 )
 
 type EvidenceRecord struct {
@@ -230,6 +318,12 @@ const (
 	DeclareGatewayClass   DeclaredCapability = "gatewayClass"
 	DeclareDeviceResource DeclaredCapability = "deviceResource"
 	DeclareObject         DeclaredCapability = "object"
+
+	DeclarePodSecurityExemption DeclaredCapability = "podSecurityExemption"
+	DeclarePodSecurityDefault   DeclaredCapability = "podSecurityDefault"
+	DeclareController           DeclaredCapability = "controller"
+	DeclareNetworkPolicy        DeclaredCapability = "networkPolicy"
+	DeclareImageRegistry        DeclaredCapability = "imageRegistry"
 )
 
 type Declaration struct {

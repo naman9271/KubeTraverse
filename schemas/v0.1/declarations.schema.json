@@ -44,7 +44,12 @@
             "runtimeClass",
             "gatewayClass",
             "deviceResource",
-            "object"
+            "object",
+            "podSecurityExemption",
+            "podSecurityDefault",
+            "controller",
+            "networkPolicy",
+            "imageRegistry"
           ]
         },
         "subject": {
@@ -120,7 +125,10 @@
           "if": {
             "properties": {
               "capability": {
-                "const": "loadBalancer"
+                "enum": [
+                  "loadBalancer",
+                  "networkPolicy"
+                ]
               }
             }
           },
@@ -154,6 +162,42 @@
             "properties": {
               "subject": {
                 "pattern": "^[A-Z][A-Za-z0-9]*/([a-z0-9-]+/)?[^/]+$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "capability": {
+                "const": "podSecurityExemption"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "subject": {
+                "pattern": "^(none|namespace/[a-z0-9-]+|runtimeClass/[a-z0-9.-]+|user/.+)$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "capability": {
+                "const": "podSecurityDefault"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "subject": {
+                "enum": [
+                  "privileged",
+                  "baseline",
+                  "restricted"
+                ]
               }
             }
           }

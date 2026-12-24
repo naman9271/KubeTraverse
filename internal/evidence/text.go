@@ -13,7 +13,26 @@ func SafeText(s string) string {
 	return safeText(s, MaxTextRunes)
 }
 
+func plain(s string, limit int) bool {
+	count := 0
+	for i := 0; i < len(s); {
+		r, size := rune(s[i]), 1
+		if r >= utf8.RuneSelf {
+			r, size = utf8.DecodeRuneInString(s[i:])
+		}
+		if r == utf8.RuneError && size == 1 || (r < ' ' || r > '~') && !SafeRune(r) {
+			return false
+		}
+		count++
+		i += size
+	}
+	return count <= limit
+}
+
 func safeText(s string, limit int) string {
+	if plain(s, limit) {
+		return s
+	}
 	var b strings.Builder
 	count := 0
 	for i := 0; i < len(s); {
