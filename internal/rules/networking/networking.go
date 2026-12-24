@@ -161,7 +161,7 @@ func named(ctx *rules.Context) []rules.Result {
 			r = rules.Planned(o, field, "IngressClass %q is a planned prerequisite: the supplied manifests define it, and it has not been observed on the target.", class).Limit(limitReach)
 			r.Remediation = "Apply the class and install its controller before the Ingress."
 		case a.State == facts.Absent:
-			r = rules.Fail(rules.Blocker, o, field, "IngressClass %q is not present in the complete target inventory.%s", class, offered(ctx)).Limit(limitReach)
+			r = rules.Fail(rules.Blocker, o, field, "IngressClass %q %s.%s", class, rules.Missing(a), offered(ctx)).Limit(limitReach)
 			r.Remediation = "Use a class that the target offers, or install the matching ingress controller."
 		default:
 			r = rules.Unknown(rules.Warning, o, field, "Whether IngressClass %q exists on the target is unknown: %s.", class, a.Reason).Limit(limitReach)

@@ -18,6 +18,7 @@ Targets checked: `kind` and `k3s`. Every other result is a pass.
 |---|---|---|
 | kind | KT-API-002 | fail/blocker |
 | kind | KT-API-002 | unknown/information |
+| k3s | KT-ADM-006 | unknown/warning |
 | k3s | KT-API-002 | fail/blocker |
 | k3s | KT-API-002 | unknown/information |
 

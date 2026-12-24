@@ -49,11 +49,18 @@ UNKNOWN  KT-STOR-004  storage modes of StorageClass/gp3
 
 PASS     KT-ADM-001  StatefulSet/demo/db /spec/template/spec
 PASS     KT-ADM-004  StatefulSet/demo/db /spec/template/spec/containers
+PASS     KT-ADM-006  StatefulSet/demo/db /
+PASS     KT-ADM-006  StatefulSet/demo/db /spec/template
+PASS     KT-ADM-006  Widget/w /
+PASS     KT-ADM-006  Service/demo/db /
 PASS     KT-API-001  StatefulSet/demo/db /apiVersion
 PASS     KT-API-001  Service/demo/db /apiVersion
 PASS     KT-EVID-001  CapabilityProfile/target /collectedAt
+PASS     KT-EVID-001  CapabilityProfile/target /coverage/admissionPolicies
 PASS     KT-EVID-001  CapabilityProfile/target /coverage/apiDiscovery
+PASS     KT-EVID-001  CapabilityProfile/target /coverage/controllers
 PASS     KT-EVID-001  CapabilityProfile/target /coverage/namespacePolicies
+PASS     KT-EVID-001  CapabilityProfile/target /coverage/nodePlatforms
 PASS     KT-EVID-001  CapabilityProfile/target /coverage/resourceQuotas
 PASS     KT-EVID-001  CapabilityProfile/target /coverage/serverVersion
 PASS     KT-EVID-001  CapabilityProfile/target /coverage/storageClasses
@@ -63,7 +70,7 @@ Summary target
   blocker root causes  2
   confirmed findings   2 blocker, 1 warning, 0 information
   unknown              0 blocker, 1 warning, 1 information
-  passed checks        11
+  passed checks        18
 
 Target  restricted, collected 2026-12-20T10:00:00Z, coverage partial
 
@@ -121,11 +128,18 @@ UNKNOWN  KT-STOR-004  storage modes of StorageClass/gp3
 
 PASS     KT-ADM-001  StatefulSet/demo/db /spec/template/spec
 PASS     KT-ADM-004  StatefulSet/demo/db /spec/template/spec/containers
+PASS     KT-ADM-006  StatefulSet/demo/db /
+PASS     KT-ADM-006  StatefulSet/demo/db /spec/template
+PASS     KT-ADM-006  Widget/w /
+PASS     KT-ADM-006  Service/demo/db /
 PASS     KT-API-001  StatefulSet/demo/db /apiVersion
 PASS     KT-API-001  Service/demo/db /apiVersion
 PASS     KT-EVID-001  CapabilityProfile/restricted /collectedAt
+PASS     KT-EVID-001  CapabilityProfile/restricted /coverage/admissionPolicies
 PASS     KT-EVID-001  CapabilityProfile/restricted /coverage/apiDiscovery
+PASS     KT-EVID-001  CapabilityProfile/restricted /coverage/controllers
 PASS     KT-EVID-001  CapabilityProfile/restricted /coverage/namespacePolicies
+PASS     KT-EVID-001  CapabilityProfile/restricted /coverage/nodePlatforms
 PASS     KT-EVID-001  CapabilityProfile/restricted /coverage/resourceQuotas
 PASS     KT-EVID-001  CapabilityProfile/restricted /coverage/serverVersion
 PASS     KT-GRAPH-001  StatefulSet/demo/db /spec/serviceName
@@ -134,7 +148,7 @@ Summary restricted
   blocker root causes  1
   confirmed findings   1 blocker, 0 warning, 0 information
   unknown              0 blocker, 4 warning, 1 information
-  passed checks        10
+  passed checks        17
 
 Not assessed
   Widget/w: Only the availability of this custom kind was checked. Its specification was not
@@ -142,8 +156,8 @@ Not assessed
 
 Matrix
   admission
-    target        2 checks passed
-    restricted    2 checks passed
+    target        6 checks passed
+    restricted    6 checks passed
   api
     target        1 blocker
     restricted    1 blocker
@@ -151,7 +165,7 @@ Matrix
     target        1 check passed
     restricted    1 check passed
   evidence
-    target        6 checks passed
+    target        9 checks passed
     restricted    1 unknown
   networking
     target        1 unknown
@@ -160,7 +174,7 @@ Matrix
     target        1 blocker, 1 warning, 1 unknown
     restricted    3 unknown
 
-Policy: failed (fail on blocker, unknown results: report)
+Policy: failed (standard mode, fail on blocker, unknown results: report)
   target: confirmed findings at or above blocker: 2
   restricted: confirmed findings at or above blocker: 1
 Results describe the supplied manifests and evidence only. They do not certify that a workload will

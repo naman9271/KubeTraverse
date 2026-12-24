@@ -9,8 +9,10 @@ import (
 	"github.com/naman9271/kubetraverse/internal/rules/compute"
 	"github.com/naman9271/kubetraverse/internal/rules/coverage"
 	"github.com/naman9271/kubetraverse/internal/rules/dependency"
+	"github.com/naman9271/kubetraverse/internal/rules/external"
 	"github.com/naman9271/kubetraverse/internal/rules/identity"
 	"github.com/naman9271/kubetraverse/internal/rules/networking"
+	"github.com/naman9271/kubetraverse/internal/rules/operations"
 	"github.com/naman9271/kubetraverse/internal/rules/storage"
 )
 
@@ -24,6 +26,8 @@ func All() []rules.Rule {
 		dependency.Rules(),
 		identity.Rules(),
 		networking.Rules(),
+		external.Rules(),
+		operations.Rules(),
 		storage.Rules(),
 	} {
 		out = append(out, group...)

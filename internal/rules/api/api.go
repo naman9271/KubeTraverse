@@ -31,14 +31,14 @@ func Rules() []rules.Rule {
 			Evaluate: served,
 		},
 		{
-			ID: "KT-API-002", Version: "1", Category: "api", Priority: "P0",
+			ID: "KT-API-002", Version: "2", Category: "api", Priority: "P0",
 			Title: "Required custom kind is available on the target",
 			Doc: rules.Doc{
 				Problem:     "Custom resources need their CustomResourceDefinition, and usually a controller, before they mean anything.",
 				AppliesTo:   "Every object whose API group is not built into Kubernetes.",
 				Fields:      []string{"/apiVersion", "/kind"},
 				Evidence:    "API discovery plus CustomResourceDefinition objects in the supplied manifests.",
-				Semantics:   "Passes when the target serves the kind. Fails with a blocker when complete discovery lacks the kind and the bundle does not supply it. Unknown with information severity when the bundle supplies the definition, because it is planned rather than observed. Unknown with warning severity when discovery is incomplete.",
+				Semantics:   "Passes when the target serves the kind. Fails with a blocker when complete discovery lacks the kind and the bundle does not supply it, and when a supplied definition stops serving a version that the target serves now. Unknown with information severity when the bundle supplies the definition, because it is planned rather than observed. Unknown with warning severity when discovery is incomplete.",
 				Limitations: []string{"Controller, operator and conversion webhook health are never inferred from a served kind."},
 				Remediation: "Install a compatible version of the operator or definition on the target before deploying the custom resource.",
 				References:  []string{"https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/"},
@@ -108,10 +108,11 @@ func definition(g *graph.Graph, group, version, kind string) (supplied, versionS
 			continue
 		}
 		supplied = true
-		if input.String(o.Body, "spec", "version") == version {
+		versions := input.List(o.Body, "spec", "versions")
+		if len(versions) == 0 && input.String(o.Body, "spec", "version") == version {
 			versionServed = true
 		}
-		for _, v := range input.List(o.Body, "spec", "versions") {
+		for _, v := range versions {
 			on, _ := input.Bool(v, "served")
 			if input.String(v, "name") == version && on {
 				versionServed = true
@@ -131,6 +132,9 @@ func custom(ctx *rules.Context) []rules.Result {
 		supplied, versionServed := definition(ctx.Graph, o.Key.Group, o.Key.Version, o.Key.Kind)
 		var r rules.Result
 		switch {
+		case a.State == facts.Present && supplied && !versionServed:
+			r = rules.Fail(rules.Blocker, o, field, "The target serves %s, but the supplied CustomResourceDefinition replaces the installed one and does not serve this version.", o.Key.GVK())
+			r.Remediation = "Use a version that the supplied definition serves."
 		case a.State == facts.Present:
 			r = rules.Pass(o, field, "Custom kind %s is served by the target.", o.Key.GVK()).
 				Limit("The health of the controller that reconciles this kind was not verified.")

@@ -17,6 +17,7 @@ Targets checked: `kind`, `k3s` and `example-cloud`. Every other result is a pass
 | Target | Rule | Result |
 |---|---|---|
 | kind | KT-NET-001 | fail/blocker |
+| example-cloud | KT-ADM-006 | unknown/information |
 | example-cloud | KT-NET-001 | fail/blocker |
 
 ## Versions

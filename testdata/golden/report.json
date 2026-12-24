@@ -70,17 +70,20 @@
     {
       "profileId": "target",
       "profileOrigin": "observed",
-      "profileDigest": "sha256:d1b912145fe0873acf98c0dc4670af59014ac57fed735233d09c6816d5a411d3",
+      "profileDigest": "sha256:49d45c24e504e691bdd9f5f624d6faac95a1fe43ec619411244eba04df86ee51",
       "integrityVerified": true,
       "collectedAt": "2026-12-20T10:00:00Z",
       "stale": false,
       "coverage": {
+        "admissionPolicies": "complete",
         "apiDiscovery": "complete",
+        "controllers": "complete",
         "csiDrivers": "complete",
         "gatewayClasses": "complete",
         "ingressClasses": "complete",
         "namespacePolicies": "complete",
         "nodePlatforms": "complete",
+        "priorityClasses": "complete",
         "resourceQuotas": "complete",
         "runtimeClasses": "complete",
         "serverVersion": "complete",
@@ -89,7 +92,7 @@
       },
       "coverageState": "complete",
       "counts": {
-        "pass": 11,
+        "pass": 18,
         "failBlocker": 2,
         "failWarning": 1,
         "failInformation": 0,
@@ -101,7 +104,7 @@
       "blockerRootCauses": 2,
       "categories": {
         "admission": {
-          "pass": 2,
+          "pass": 6,
           "failBlocker": 0,
           "failWarning": 0,
           "failInformation": 0,
@@ -131,7 +134,7 @@
           "suppressed": 0
         },
         "evidence": {
-          "pass": 6,
+          "pass": 9,
           "failBlocker": 0,
           "failWarning": 0,
           "failInformation": 0,
@@ -165,17 +168,20 @@
     {
       "profileId": "restricted",
       "profileOrigin": "observed",
-      "profileDigest": "sha256:49e9547cb8b3247fe3d607ef44b790bbc891769bfcee65327ebe62abde4f3f4a",
+      "profileDigest": "sha256:f947d1e6bc00444fdf4bea09141295c758503d5e3f8166af0b8172b00ac3ab0c",
       "integrityVerified": true,
       "collectedAt": "2026-12-20T10:00:00Z",
       "stale": false,
       "coverage": {
+        "admissionPolicies": "complete",
         "apiDiscovery": "complete",
+        "controllers": "complete",
         "csiDrivers": "complete",
         "gatewayClasses": "complete",
         "ingressClasses": "complete",
         "namespacePolicies": "complete",
         "nodePlatforms": "complete",
+        "priorityClasses": "complete",
         "resourceQuotas": "complete",
         "runtimeClasses": "complete",
         "serverVersion": "complete",
@@ -184,7 +190,7 @@
       },
       "coverageState": "partial",
       "counts": {
-        "pass": 10,
+        "pass": 17,
         "failBlocker": 1,
         "failWarning": 0,
         "failInformation": 0,
@@ -196,7 +202,7 @@
       "blockerRootCauses": 1,
       "categories": {
         "admission": {
-          "pass": 2,
+          "pass": 6,
           "failBlocker": 0,
           "failWarning": 0,
           "failInformation": 0,
@@ -226,7 +232,7 @@
           "suppressed": 0
         },
         "evidence": {
-          "pass": 5,
+          "pass": 8,
           "failBlocker": 0,
           "failWarning": 0,
           "failInformation": 0,
@@ -259,6 +265,7 @@
     }
   ],
   "policy": {
+    "mode": "standard",
     "failOn": "blocker",
     "unknownPolicy": "report",
     "passed": false,
@@ -267,15 +274,16 @@
       "restricted: confirmed findings at or above blocker: 1"
     ]
   },
-  "findingsDigest": "sha256:7f6ab25c273faab2f8992eb4c3d5562234bec2d7610360a557a28fd95e01fd81",
+  "findingsDigest": "sha256:1f710068469be42d1ff29a43f018b46468a3d83ca5a46bf1e5810a5882491f74",
   "findings": [
     {
       "id": "kt-472095d67412fce5d2084ebf",
       "ruleId": "KT-ADM-001",
-      "ruleVersion": "1",
+      "ruleVersion": "2",
       "category": "admission",
       "outcome": "pass",
       "severity": "information",
+      "confidence": "high",
       "resource": {
         "group": "apps",
         "version": "v1",
@@ -300,7 +308,7 @@
       ],
       "message": "The pod template fits the \"baseline\" level enforced by the target namespace.",
       "limitations": [
-        "Static advisory only; exemptions and other admission controllers are not visible."
+        "Computed from the Pod Security Standards; other admission controllers are not part of this check."
       ]
     },
     {
@@ -310,6 +318,7 @@
       "category": "admission",
       "outcome": "pass",
       "severity": "information",
+      "confidence": "high",
       "resource": {
         "group": "apps",
         "version": "v1",
@@ -338,12 +347,152 @@
       ]
     },
     {
+      "id": "kt-e6f79193d9d5f2088e5d177d",
+      "ruleId": "KT-ADM-006",
+      "ruleVersion": "1",
+      "category": "admission",
+      "outcome": "pass",
+      "severity": "information",
+      "confidence": "high",
+      "resource": {
+        "group": "apps",
+        "version": "v1",
+        "kind": "StatefulSet",
+        "namespace": "demo",
+        "name": "db"
+      },
+      "origin": {
+        "path": "stdin",
+        "documentIndex": 0,
+        "line": 2
+      },
+      "field": "/",
+      "targetProfile": "restricted",
+      "evidenceIds": [
+        "ev-admission",
+        "ev-manifests"
+      ],
+      "dependencyPath": [
+        "StatefulSet/demo/db",
+        "admission configuration of the target"
+      ],
+      "message": "No collected admission webhook or policy that can reject applies to this object.",
+      "limitations": [
+        "Compiled-in admission plugins and webhooks installed by the supplied manifests were not considered."
+      ]
+    },
+    {
+      "id": "kt-551af1571bcdbd3bf16fc6e5",
+      "ruleId": "KT-ADM-006",
+      "ruleVersion": "1",
+      "category": "admission",
+      "outcome": "pass",
+      "severity": "information",
+      "confidence": "high",
+      "resource": {
+        "group": "apps",
+        "version": "v1",
+        "kind": "StatefulSet",
+        "namespace": "demo",
+        "name": "db"
+      },
+      "origin": {
+        "path": "stdin",
+        "documentIndex": 0,
+        "line": 8
+      },
+      "field": "/spec/template",
+      "targetProfile": "restricted",
+      "evidenceIds": [
+        "ev-admission",
+        "ev-manifests"
+      ],
+      "dependencyPath": [
+        "StatefulSet/demo/db",
+        "admission configuration of the target"
+      ],
+      "message": "No collected admission webhook or policy that can reject applies to pods created from this template.",
+      "limitations": [
+        "Compiled-in admission plugins and webhooks installed by the supplied manifests were not considered."
+      ]
+    },
+    {
+      "id": "kt-bfde8cff9cc7f0a7941b2c53",
+      "ruleId": "KT-ADM-006",
+      "ruleVersion": "1",
+      "category": "admission",
+      "outcome": "pass",
+      "severity": "information",
+      "confidence": "high",
+      "resource": {
+        "group": "example.test",
+        "version": "v1",
+        "kind": "Widget",
+        "name": "w"
+      },
+      "origin": {
+        "path": "stdin",
+        "documentIndex": 2,
+        "line": 20
+      },
+      "field": "/",
+      "targetProfile": "restricted",
+      "evidenceIds": [
+        "ev-admission",
+        "ev-manifests"
+      ],
+      "dependencyPath": [
+        "Widget/w",
+        "admission configuration of the target"
+      ],
+      "message": "No collected admission webhook or policy that can reject applies to this object.",
+      "limitations": [
+        "Compiled-in admission plugins and webhooks installed by the supplied manifests were not considered."
+      ]
+    },
+    {
+      "id": "kt-89d60a3f520f95e243507121",
+      "ruleId": "KT-ADM-006",
+      "ruleVersion": "1",
+      "category": "admission",
+      "outcome": "pass",
+      "severity": "information",
+      "confidence": "high",
+      "resource": {
+        "group": "",
+        "version": "v1",
+        "kind": "Service",
+        "namespace": "demo",
+        "name": "db"
+      },
+      "origin": {
+        "path": "stdin",
+        "documentIndex": 1,
+        "line": 15
+      },
+      "field": "/",
+      "targetProfile": "restricted",
+      "evidenceIds": [
+        "ev-admission",
+        "ev-manifests"
+      ],
+      "dependencyPath": [
+        "Service/demo/db",
+        "admission configuration of the target"
+      ],
+      "message": "No collected admission webhook or policy that can reject applies to this object.",
+      "limitations": [
+        "Compiled-in admission plugins and webhooks installed by the supplied manifests were not considered."
+      ]
+    },
+    {
       "id": "kt-87e244210099fd0d54c8f091",
       "ruleId": "KT-API-001",
       "ruleVersion": "1",
       "category": "api",
       "outcome": "pass",
       "severity": "information",
+      "confidence": "high",
       "resource": {
         "group": "apps",
         "version": "v1",
@@ -371,6 +520,7 @@
       "category": "api",
       "outcome": "pass",
       "severity": "information",
+      "confidence": "high",
       "resource": {
         "group": "",
         "version": "v1",
@@ -394,10 +544,11 @@
     {
       "id": "kt-f229811ad4f43069e88fde08",
       "ruleId": "KT-API-002",
-      "ruleVersion": "1",
+      "ruleVersion": "2",
       "category": "api",
       "outcome": "fail",
       "severity": "blocker",
+      "confidence": "high",
       "resource": {
         "group": "example.test",
         "version": "v1",
@@ -426,6 +577,7 @@
       "category": "evidence",
       "outcome": "pass",
       "severity": "information",
+      "confidence": "high",
       "resource": {
         "group": "kubetraverse",
         "version": "0.1.0",
@@ -444,12 +596,34 @@
       ]
     },
     {
+      "id": "kt-f35c5f909c4e29a94830c27c",
+      "ruleId": "KT-EVID-001",
+      "ruleVersion": "1",
+      "category": "evidence",
+      "outcome": "pass",
+      "severity": "information",
+      "confidence": "high",
+      "resource": {
+        "group": "kubetraverse",
+        "version": "0.1.0",
+        "kind": "CapabilityProfile",
+        "name": "restricted"
+      },
+      "field": "/coverage/admissionPolicies",
+      "targetProfile": "restricted",
+      "evidenceIds": [
+        "ev-admission"
+      ],
+      "message": "Coverage of admissionPolicies is complete."
+    },
+    {
       "id": "kt-e99790797ad529248731b94e",
       "ruleId": "KT-EVID-001",
       "ruleVersion": "1",
       "category": "evidence",
       "outcome": "pass",
       "severity": "information",
+      "confidence": "high",
       "resource": {
         "group": "kubetraverse",
         "version": "0.1.0",
@@ -464,12 +638,34 @@
       "message": "Coverage of apiDiscovery is complete."
     },
     {
+      "id": "kt-e0facaedbfd9c99974119d36",
+      "ruleId": "KT-EVID-001",
+      "ruleVersion": "1",
+      "category": "evidence",
+      "outcome": "pass",
+      "severity": "information",
+      "confidence": "high",
+      "resource": {
+        "group": "kubetraverse",
+        "version": "0.1.0",
+        "kind": "CapabilityProfile",
+        "name": "restricted"
+      },
+      "field": "/coverage/controllers",
+      "targetProfile": "restricted",
+      "evidenceIds": [
+        "ev-controllers"
+      ],
+      "message": "Coverage of controllers is complete."
+    },
+    {
       "id": "kt-e0a264cf5192aad75aef6fd1",
       "ruleId": "KT-EVID-001",
       "ruleVersion": "1",
       "category": "evidence",
       "outcome": "pass",
       "severity": "information",
+      "confidence": "high",
       "resource": {
         "group": "kubetraverse",
         "version": "0.1.0",
@@ -484,12 +680,34 @@
       "message": "Coverage of namespacePolicies is complete."
     },
     {
+      "id": "kt-81be51058eb9e4c5b0645cb7",
+      "ruleId": "KT-EVID-001",
+      "ruleVersion": "1",
+      "category": "evidence",
+      "outcome": "pass",
+      "severity": "information",
+      "confidence": "high",
+      "resource": {
+        "group": "kubetraverse",
+        "version": "0.1.0",
+        "kind": "CapabilityProfile",
+        "name": "restricted"
+      },
+      "field": "/coverage/nodePlatforms",
+      "targetProfile": "restricted",
+      "evidenceIds": [
+        "ev-nodes"
+      ],
+      "message": "Coverage of nodePlatforms is complete."
+    },
+    {
       "id": "kt-9ef00e818b4b619929ffba78",
       "ruleId": "KT-EVID-001",
       "ruleVersion": "1",
       "category": "evidence",
       "outcome": "pass",
       "severity": "information",
+      "confidence": "high",
       "resource": {
         "group": "kubetraverse",
         "version": "0.1.0",
@@ -510,6 +728,7 @@
       "category": "evidence",
       "outcome": "pass",
       "severity": "information",
+      "confidence": "high",
       "resource": {
         "group": "kubetraverse",
         "version": "0.1.0",
@@ -530,6 +749,7 @@
       "category": "evidence",
       "outcome": "unknown",
       "severity": "warning",
+      "confidence": "low",
       "resource": {
         "group": "kubetraverse",
         "version": "0.1.0",
@@ -551,10 +771,11 @@
     {
       "id": "kt-64f58ef875f68ec2066004e3",
       "ruleId": "KT-GRAPH-001",
-      "ruleVersion": "1",
+      "ruleVersion": "2",
       "category": "dependency",
       "outcome": "pass",
       "severity": "information",
+      "confidence": "high",
       "resource": {
         "group": "apps",
         "version": "v1",
@@ -585,6 +806,7 @@
       "category": "networking",
       "outcome": "unknown",
       "severity": "warning",
+      "confidence": "low",
       "resource": {
         "group": "",
         "version": "v1",
@@ -623,6 +845,7 @@
       "category": "storage",
       "outcome": "unknown",
       "severity": "warning",
+      "confidence": "low",
       "resource": {
         "group": "apps",
         "version": "v1",
@@ -659,10 +882,11 @@
     {
       "id": "kt-f273a097af0b360cbefa7057",
       "ruleId": "KT-STOR-004",
-      "ruleVersion": "1",
+      "ruleVersion": "2",
       "category": "storage",
       "outcome": "unknown",
       "severity": "information",
+      "confidence": "low",
       "resource": {
         "group": "apps",
         "version": "v1",
@@ -699,6 +923,7 @@
       "category": "storage",
       "outcome": "unknown",
       "severity": "warning",
+      "confidence": "low",
       "resource": {
         "group": "apps",
         "version": "v1",
@@ -732,10 +957,11 @@
     {
       "id": "kt-4e4a36e1c2e2b2fca286c8ec",
       "ruleId": "KT-ADM-001",
-      "ruleVersion": "1",
+      "ruleVersion": "2",
       "category": "admission",
       "outcome": "pass",
       "severity": "information",
+      "confidence": "high",
       "resource": {
         "group": "apps",
         "version": "v1",
@@ -760,7 +986,7 @@
       ],
       "message": "The pod template fits the \"baseline\" level enforced by the target namespace.",
       "limitations": [
-        "Static advisory only; exemptions and other admission controllers are not visible."
+        "Computed from the Pod Security Standards; other admission controllers are not part of this check."
       ]
     },
     {
@@ -770,6 +996,7 @@
       "category": "admission",
       "outcome": "pass",
       "severity": "information",
+      "confidence": "high",
       "resource": {
         "group": "apps",
         "version": "v1",
@@ -798,12 +1025,152 @@
       ]
     },
     {
+      "id": "kt-04d5174aeee0bb8fc58c28aa",
+      "ruleId": "KT-ADM-006",
+      "ruleVersion": "1",
+      "category": "admission",
+      "outcome": "pass",
+      "severity": "information",
+      "confidence": "high",
+      "resource": {
+        "group": "apps",
+        "version": "v1",
+        "kind": "StatefulSet",
+        "namespace": "demo",
+        "name": "db"
+      },
+      "origin": {
+        "path": "stdin",
+        "documentIndex": 0,
+        "line": 2
+      },
+      "field": "/",
+      "targetProfile": "target",
+      "evidenceIds": [
+        "ev-admission",
+        "ev-manifests"
+      ],
+      "dependencyPath": [
+        "StatefulSet/demo/db",
+        "admission configuration of the target"
+      ],
+      "message": "No collected admission webhook or policy that can reject applies to this object.",
+      "limitations": [
+        "Compiled-in admission plugins and webhooks installed by the supplied manifests were not considered."
+      ]
+    },
+    {
+      "id": "kt-0a731fb934a1362b31b97e16",
+      "ruleId": "KT-ADM-006",
+      "ruleVersion": "1",
+      "category": "admission",
+      "outcome": "pass",
+      "severity": "information",
+      "confidence": "high",
+      "resource": {
+        "group": "apps",
+        "version": "v1",
+        "kind": "StatefulSet",
+        "namespace": "demo",
+        "name": "db"
+      },
+      "origin": {
+        "path": "stdin",
+        "documentIndex": 0,
+        "line": 8
+      },
+      "field": "/spec/template",
+      "targetProfile": "target",
+      "evidenceIds": [
+        "ev-admission",
+        "ev-manifests"
+      ],
+      "dependencyPath": [
+        "StatefulSet/demo/db",
+        "admission configuration of the target"
+      ],
+      "message": "No collected admission webhook or policy that can reject applies to pods created from this template.",
+      "limitations": [
+        "Compiled-in admission plugins and webhooks installed by the supplied manifests were not considered."
+      ]
+    },
+    {
+      "id": "kt-b76f8bb8b5f88390098eaadf",
+      "ruleId": "KT-ADM-006",
+      "ruleVersion": "1",
+      "category": "admission",
+      "outcome": "pass",
+      "severity": "information",
+      "confidence": "high",
+      "resource": {
+        "group": "example.test",
+        "version": "v1",
+        "kind": "Widget",
+        "name": "w"
+      },
+      "origin": {
+        "path": "stdin",
+        "documentIndex": 2,
+        "line": 20
+      },
+      "field": "/",
+      "targetProfile": "target",
+      "evidenceIds": [
+        "ev-admission",
+        "ev-manifests"
+      ],
+      "dependencyPath": [
+        "Widget/w",
+        "admission configuration of the target"
+      ],
+      "message": "No collected admission webhook or policy that can reject applies to this object.",
+      "limitations": [
+        "Compiled-in admission plugins and webhooks installed by the supplied manifests were not considered."
+      ]
+    },
+    {
+      "id": "kt-906fc431e0a43e8a336c7bf2",
+      "ruleId": "KT-ADM-006",
+      "ruleVersion": "1",
+      "category": "admission",
+      "outcome": "pass",
+      "severity": "information",
+      "confidence": "high",
+      "resource": {
+        "group": "",
+        "version": "v1",
+        "kind": "Service",
+        "namespace": "demo",
+        "name": "db"
+      },
+      "origin": {
+        "path": "stdin",
+        "documentIndex": 1,
+        "line": 15
+      },
+      "field": "/",
+      "targetProfile": "target",
+      "evidenceIds": [
+        "ev-admission",
+        "ev-manifests"
+      ],
+      "dependencyPath": [
+        "Service/demo/db",
+        "admission configuration of the target"
+      ],
+      "message": "No collected admission webhook or policy that can reject applies to this object.",
+      "limitations": [
+        "Compiled-in admission plugins and webhooks installed by the supplied manifests were not considered."
+      ]
+    },
+    {
       "id": "kt-e3dfc4f7796a9f035296e808",
       "ruleId": "KT-API-001",
       "ruleVersion": "1",
       "category": "api",
       "outcome": "pass",
       "severity": "information",
+      "confidence": "high",
       "resource": {
         "group": "apps",
         "version": "v1",
@@ -831,6 +1198,7 @@
       "category": "api",
       "outcome": "pass",
       "severity": "information",
+      "confidence": "high",
       "resource": {
         "group": "",
         "version": "v1",
@@ -854,10 +1222,11 @@
     {
       "id": "kt-52e5bb17f016600f4a353968",
       "ruleId": "KT-API-002",
-      "ruleVersion": "1",
+      "ruleVersion": "2",
       "category": "api",
       "outcome": "fail",
       "severity": "blocker",
+      "confidence": "high",
       "resource": {
         "group": "example.test",
         "version": "v1",
@@ -886,6 +1255,7 @@
       "category": "evidence",
       "outcome": "pass",
       "severity": "information",
+      "confidence": "high",
       "resource": {
         "group": "kubetraverse",
         "version": "0.1.0",
@@ -904,12 +1274,34 @@
       ]
     },
     {
+      "id": "kt-fd8b5b7017c71bb3561ac73e",
+      "ruleId": "KT-EVID-001",
+      "ruleVersion": "1",
+      "category": "evidence",
+      "outcome": "pass",
+      "severity": "information",
+      "confidence": "high",
+      "resource": {
+        "group": "kubetraverse",
+        "version": "0.1.0",
+        "kind": "CapabilityProfile",
+        "name": "target"
+      },
+      "field": "/coverage/admissionPolicies",
+      "targetProfile": "target",
+      "evidenceIds": [
+        "ev-admission"
+      ],
+      "message": "Coverage of admissionPolicies is complete."
+    },
+    {
       "id": "kt-708f67c11f604fe78e26979d",
       "ruleId": "KT-EVID-001",
       "ruleVersion": "1",
       "category": "evidence",
       "outcome": "pass",
       "severity": "information",
+      "confidence": "high",
       "resource": {
         "group": "kubetraverse",
         "version": "0.1.0",
@@ -924,12 +1316,34 @@
       "message": "Coverage of apiDiscovery is complete."
     },
     {
+      "id": "kt-40799b21769b9c846e8d8897",
+      "ruleId": "KT-EVID-001",
+      "ruleVersion": "1",
+      "category": "evidence",
+      "outcome": "pass",
+      "severity": "information",
+      "confidence": "high",
+      "resource": {
+        "group": "kubetraverse",
+        "version": "0.1.0",
+        "kind": "CapabilityProfile",
+        "name": "target"
+      },
+      "field": "/coverage/controllers",
+      "targetProfile": "target",
+      "evidenceIds": [
+        "ev-controllers"
+      ],
+      "message": "Coverage of controllers is complete."
+    },
+    {
       "id": "kt-a8d664833ee6eeb5a1dbf2e5",
       "ruleId": "KT-EVID-001",
       "ruleVersion": "1",
       "category": "evidence",
       "outcome": "pass",
       "severity": "information",
+      "confidence": "high",
       "resource": {
         "group": "kubetraverse",
         "version": "0.1.0",
@@ -944,12 +1358,34 @@
       "message": "Coverage of namespacePolicies is complete."
     },
     {
+      "id": "kt-acd20c32c20080d5f79a74d3",
+      "ruleId": "KT-EVID-001",
+      "ruleVersion": "1",
+      "category": "evidence",
+      "outcome": "pass",
+      "severity": "information",
+      "confidence": "high",
+      "resource": {
+        "group": "kubetraverse",
+        "version": "0.1.0",
+        "kind": "CapabilityProfile",
+        "name": "target"
+      },
+      "field": "/coverage/nodePlatforms",
+      "targetProfile": "target",
+      "evidenceIds": [
+        "ev-nodes"
+      ],
+      "message": "Coverage of nodePlatforms is complete."
+    },
+    {
       "id": "kt-c5530b433503b5be51aa5a41",
       "ruleId": "KT-EVID-001",
       "ruleVersion": "1",
       "category": "evidence",
       "outcome": "pass",
       "severity": "information",
+      "confidence": "high",
       "resource": {
         "group": "kubetraverse",
         "version": "0.1.0",
@@ -970,6 +1406,7 @@
       "category": "evidence",
       "outcome": "pass",
       "severity": "information",
+      "confidence": "high",
       "resource": {
         "group": "kubetraverse",
         "version": "0.1.0",
@@ -990,6 +1427,7 @@
       "category": "evidence",
       "outcome": "pass",
       "severity": "information",
+      "confidence": "high",
       "resource": {
         "group": "kubetraverse",
         "version": "0.1.0",
@@ -1006,10 +1444,11 @@
     {
       "id": "kt-896608603c7030a5647d1760",
       "ruleId": "KT-GRAPH-001",
-      "ruleVersion": "1",
+      "ruleVersion": "2",
       "category": "dependency",
       "outcome": "pass",
       "severity": "information",
+      "confidence": "high",
       "resource": {
         "group": "apps",
         "version": "v1",
@@ -1040,6 +1479,7 @@
       "category": "networking",
       "outcome": "unknown",
       "severity": "warning",
+      "confidence": "low",
       "resource": {
         "group": "",
         "version": "v1",
@@ -1078,6 +1518,7 @@
       "category": "storage",
       "outcome": "fail",
       "severity": "blocker",
+      "confidence": "high",
       "resource": {
         "group": "apps",
         "version": "v1",
@@ -1112,10 +1553,11 @@
     {
       "id": "kt-104e4e2b743c605098c3d789",
       "ruleId": "KT-STOR-004",
-      "ruleVersion": "1",
+      "ruleVersion": "2",
       "category": "storage",
       "outcome": "unknown",
       "severity": "information",
+      "confidence": "low",
       "resource": {
         "group": "apps",
         "version": "v1",
@@ -1152,6 +1594,7 @@
       "category": "storage",
       "outcome": "fail",
       "severity": "warning",
+      "confidence": "high",
       "resource": {
         "group": "apps",
         "version": "v1",
@@ -1304,7 +1747,7 @@
   "rules": [
     {
       "ruleId": "KT-ADM-001",
-      "ruleVersion": "1",
+      "ruleVersion": "2",
       "targetProfile": "target",
       "status": "pass",
       "pass": 1,
@@ -1341,6 +1784,25 @@
       "unknown": 0
     },
     {
+      "ruleId": "KT-ADM-005",
+      "ruleVersion": "1",
+      "targetProfile": "target",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
+      "ruleId": "KT-ADM-006",
+      "ruleVersion": "1",
+      "targetProfile": "target",
+      "status": "pass",
+      "pass": 4,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
       "ruleId": "KT-API-001",
       "ruleVersion": "1",
       "targetProfile": "target",
@@ -1351,7 +1813,7 @@
     },
     {
       "ruleId": "KT-API-002",
-      "ruleVersion": "1",
+      "ruleVersion": "2",
       "targetProfile": "target",
       "status": "fail",
       "pass": 0,
@@ -1370,7 +1832,7 @@
     },
     {
       "ruleId": "KT-COMP-001",
-      "ruleVersion": "1",
+      "ruleVersion": "2",
       "targetProfile": "target",
       "status": "not_applicable",
       "reason": "No supplied object matches this rule.",
@@ -1390,7 +1852,7 @@
     },
     {
       "ruleId": "KT-COMP-003",
-      "ruleVersion": "1",
+      "ruleVersion": "2",
       "targetProfile": "target",
       "status": "not_applicable",
       "reason": "No supplied object matches this rule.",
@@ -1409,11 +1871,51 @@
       "unknown": 0
     },
     {
+      "ruleId": "KT-COMP-005",
+      "ruleVersion": "2",
+      "targetProfile": "target",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
+      "ruleId": "KT-COMP-006",
+      "ruleVersion": "1",
+      "targetProfile": "target",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
+      "ruleId": "KT-COMP-007",
+      "ruleVersion": "1",
+      "targetProfile": "target",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
+      "ruleId": "KT-COMP-008",
+      "ruleVersion": "1",
+      "targetProfile": "target",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
       "ruleId": "KT-EVID-001",
       "ruleVersion": "1",
       "targetProfile": "target",
       "status": "pass",
-      "pass": 6,
+      "pass": 9,
       "fail": 0,
       "unknown": 0
     },
@@ -1428,8 +1930,18 @@
       "unknown": 0
     },
     {
-      "ruleId": "KT-GRAPH-001",
+      "ruleId": "KT-EVID-003",
       "ruleVersion": "1",
+      "targetProfile": "target",
+      "status": "skipped",
+      "reason": "No external test evidence was supplied.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
+      "ruleId": "KT-GRAPH-001",
+      "ruleVersion": "2",
       "targetProfile": "target",
       "status": "pass",
       "pass": 1,
@@ -1448,6 +1960,26 @@
     },
     {
       "ruleId": "KT-ID-002",
+      "ruleVersion": "1",
+      "targetProfile": "target",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
+      "ruleId": "KT-ID-003",
+      "ruleVersion": "1",
+      "targetProfile": "target",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
+      "ruleId": "KT-IMG-001",
       "ruleVersion": "1",
       "targetProfile": "target",
       "status": "not_applicable",
@@ -1516,6 +2048,26 @@
       "unknown": 0
     },
     {
+      "ruleId": "KT-OPS-001",
+      "ruleVersion": "1",
+      "targetProfile": "target",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
+      "ruleId": "KT-OPS-002",
+      "ruleVersion": "1",
+      "targetProfile": "target",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
       "ruleId": "KT-STOR-001",
       "ruleVersion": "1",
       "targetProfile": "target",
@@ -1526,7 +2078,7 @@
     },
     {
       "ruleId": "KT-STOR-002",
-      "ruleVersion": "1",
+      "ruleVersion": "2",
       "targetProfile": "target",
       "status": "not_applicable",
       "reason": "No supplied object matches this rule.",
@@ -1546,7 +2098,7 @@
     },
     {
       "ruleId": "KT-STOR-004",
-      "ruleVersion": "1",
+      "ruleVersion": "2",
       "targetProfile": "target",
       "status": "unknown",
       "pass": 0,
@@ -1574,6 +2126,26 @@
     },
     {
       "ruleId": "KT-STOR-007",
+      "ruleVersion": "1",
+      "targetProfile": "target",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
+      "ruleId": "KT-STOR-008",
+      "ruleVersion": "1",
+      "targetProfile": "target",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
+      "ruleId": "KT-STOR-009",
       "ruleVersion": "1",
       "targetProfile": "target",
       "status": "not_applicable",
@@ -1584,7 +2156,7 @@
     },
     {
       "ruleId": "KT-ADM-001",
-      "ruleVersion": "1",
+      "ruleVersion": "2",
       "targetProfile": "restricted",
       "status": "pass",
       "pass": 1,
@@ -1621,6 +2193,25 @@
       "unknown": 0
     },
     {
+      "ruleId": "KT-ADM-005",
+      "ruleVersion": "1",
+      "targetProfile": "restricted",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
+      "ruleId": "KT-ADM-006",
+      "ruleVersion": "1",
+      "targetProfile": "restricted",
+      "status": "pass",
+      "pass": 4,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
       "ruleId": "KT-API-001",
       "ruleVersion": "1",
       "targetProfile": "restricted",
@@ -1631,7 +2222,7 @@
     },
     {
       "ruleId": "KT-API-002",
-      "ruleVersion": "1",
+      "ruleVersion": "2",
       "targetProfile": "restricted",
       "status": "fail",
       "pass": 0,
@@ -1650,7 +2241,7 @@
     },
     {
       "ruleId": "KT-COMP-001",
-      "ruleVersion": "1",
+      "ruleVersion": "2",
       "targetProfile": "restricted",
       "status": "not_applicable",
       "reason": "No supplied object matches this rule.",
@@ -1670,7 +2261,7 @@
     },
     {
       "ruleId": "KT-COMP-003",
-      "ruleVersion": "1",
+      "ruleVersion": "2",
       "targetProfile": "restricted",
       "status": "not_applicable",
       "reason": "No supplied object matches this rule.",
@@ -1689,11 +2280,51 @@
       "unknown": 0
     },
     {
+      "ruleId": "KT-COMP-005",
+      "ruleVersion": "2",
+      "targetProfile": "restricted",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
+      "ruleId": "KT-COMP-006",
+      "ruleVersion": "1",
+      "targetProfile": "restricted",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
+      "ruleId": "KT-COMP-007",
+      "ruleVersion": "1",
+      "targetProfile": "restricted",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
+      "ruleId": "KT-COMP-008",
+      "ruleVersion": "1",
+      "targetProfile": "restricted",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
       "ruleId": "KT-EVID-001",
       "ruleVersion": "1",
       "targetProfile": "restricted",
       "status": "unknown",
-      "pass": 5,
+      "pass": 8,
       "fail": 0,
       "unknown": 1
     },
@@ -1708,8 +2339,18 @@
       "unknown": 0
     },
     {
-      "ruleId": "KT-GRAPH-001",
+      "ruleId": "KT-EVID-003",
       "ruleVersion": "1",
+      "targetProfile": "restricted",
+      "status": "skipped",
+      "reason": "No external test evidence was supplied.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
+      "ruleId": "KT-GRAPH-001",
+      "ruleVersion": "2",
       "targetProfile": "restricted",
       "status": "pass",
       "pass": 1,
@@ -1728,6 +2369,26 @@
     },
     {
       "ruleId": "KT-ID-002",
+      "ruleVersion": "1",
+      "targetProfile": "restricted",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
+      "ruleId": "KT-ID-003",
+      "ruleVersion": "1",
+      "targetProfile": "restricted",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
+      "ruleId": "KT-IMG-001",
       "ruleVersion": "1",
       "targetProfile": "restricted",
       "status": "not_applicable",
@@ -1796,6 +2457,26 @@
       "unknown": 0
     },
     {
+      "ruleId": "KT-OPS-001",
+      "ruleVersion": "1",
+      "targetProfile": "restricted",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
+      "ruleId": "KT-OPS-002",
+      "ruleVersion": "1",
+      "targetProfile": "restricted",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
       "ruleId": "KT-STOR-001",
       "ruleVersion": "1",
       "targetProfile": "restricted",
@@ -1806,7 +2487,7 @@
     },
     {
       "ruleId": "KT-STOR-002",
-      "ruleVersion": "1",
+      "ruleVersion": "2",
       "targetProfile": "restricted",
       "status": "not_applicable",
       "reason": "No supplied object matches this rule.",
@@ -1826,7 +2507,7 @@
     },
     {
       "ruleId": "KT-STOR-004",
-      "ruleVersion": "1",
+      "ruleVersion": "2",
       "targetProfile": "restricted",
       "status": "unknown",
       "pass": 0,
@@ -1854,6 +2535,26 @@
     },
     {
       "ruleId": "KT-STOR-007",
+      "ruleVersion": "1",
+      "targetProfile": "restricted",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
+      "ruleId": "KT-STOR-008",
+      "ruleVersion": "1",
+      "targetProfile": "restricted",
+      "status": "not_applicable",
+      "reason": "No supplied object matches this rule.",
+      "pass": 0,
+      "fail": 0,
+      "unknown": 0
+    },
+    {
+      "ruleId": "KT-STOR-009",
       "ruleVersion": "1",
       "targetProfile": "restricted",
       "status": "not_applicable",
@@ -1873,6 +2574,14 @@
       "digest": "sha256:8b5fd1e280bb2b3b21164c2e5c31d8d4911f27c4db5dfb74a0a10cebcd87108b"
     },
     {
+      "id": "ev-admission",
+      "source": "kubernetes-api",
+      "locator": "admissionPolicies",
+      "observedAt": "2026-12-20T10:00:00Z",
+      "toolVersion": "0.1.0",
+      "targetProfile": "restricted"
+    },
+    {
       "id": "ev-api",
       "source": "kubernetes-api",
       "locator": "apiDiscovery",
@@ -1881,9 +2590,25 @@
       "targetProfile": "restricted"
     },
     {
+      "id": "ev-controllers",
+      "source": "kubernetes-api",
+      "locator": "controllers",
+      "observedAt": "2026-12-20T10:00:00Z",
+      "toolVersion": "0.1.0",
+      "targetProfile": "restricted"
+    },
+    {
       "id": "ev-namespaces",
       "source": "kubernetes-api",
       "locator": "namespacePolicies",
+      "observedAt": "2026-12-20T10:00:00Z",
+      "toolVersion": "0.1.0",
+      "targetProfile": "restricted"
+    },
+    {
+      "id": "ev-nodes",
+      "source": "kubernetes-api",
+      "locator": "nodePlatforms",
       "observedAt": "2026-12-20T10:00:00Z",
       "toolVersion": "0.1.0",
       "targetProfile": "restricted"
@@ -1913,6 +2638,14 @@
       "targetProfile": "restricted"
     },
     {
+      "id": "ev-admission",
+      "source": "kubernetes-api",
+      "locator": "admissionPolicies",
+      "observedAt": "2026-12-20T10:00:00Z",
+      "toolVersion": "0.1.0",
+      "targetProfile": "target"
+    },
+    {
       "id": "ev-api",
       "source": "kubernetes-api",
       "locator": "apiDiscovery",
@@ -1921,9 +2654,25 @@
       "targetProfile": "target"
     },
     {
+      "id": "ev-controllers",
+      "source": "kubernetes-api",
+      "locator": "controllers",
+      "observedAt": "2026-12-20T10:00:00Z",
+      "toolVersion": "0.1.0",
+      "targetProfile": "target"
+    },
+    {
       "id": "ev-namespaces",
       "source": "kubernetes-api",
       "locator": "namespacePolicies",
+      "observedAt": "2026-12-20T10:00:00Z",
+      "toolVersion": "0.1.0",
+      "targetProfile": "target"
+    },
+    {
+      "id": "ev-nodes",
+      "source": "kubernetes-api",
+      "locator": "nodePlatforms",
       "observedAt": "2026-12-20T10:00:00Z",
       "toolVersion": "0.1.0",
       "targetProfile": "target"
@@ -1973,6 +2722,7 @@
   "limitations": [
     "Results describe the supplied manifests and evidence only. They do not certify that a workload will run.",
     "Unknown results are gaps in evidence and must not be read as success.",
+    "Images were not pulled. A registry is mentioned only when it is private, declared or covered by an imported check.",
     "The input digest covers sanitised content. Changes to Secret data, literal environment values, commands and arguments do not alter it."
   ]
 }

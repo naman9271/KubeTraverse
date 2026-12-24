@@ -129,6 +129,7 @@ spec: {accessModes: [ReadWriteMany], storageClassName: local-path, resources: {r
 		{Name: "no statement", Manifests: shared, Want: "unknown/warning", Contains: "does not report"},
 		{Name: "no statement for the common mode", Manifests: claim(", storageClassName: local-path"), Want: "unknown/information"},
 		{Name: "unsupported volume mode", Manifests: block, Profile: declare([]string{"ReadWriteOnce"}, []string{"Filesystem"}), Want: "fail/blocker", Contains: "volume mode Block"},
+		{Name: "named volume decides", Manifests: strings.Replace(shared, "storageClassName: local-path", "storageClassName: local-path, volumeName: nfs", 1), Profile: declare([]string{"ReadWriteOnce"}, []string{"Filesystem"}), Want: "unknown/warning", Contains: "PersistentVolume"},
 		{Name: "volume mode not stated", Manifests: block, Profile: declare([]string{"ReadWriteOnce"}, nil), Want: "unknown/warning"},
 	})
 }
@@ -182,5 +183,15 @@ func TestNodeLocal(t *testing.T) {
 		{Name: "hostPath", Manifests: "apiVersion: v1\nkind: Pod\nmetadata: {name: p}\nspec: {containers: [{name: a, image: b}], volumes: [{name: logs, hostPath: {path: /var/log}}]}\n", Want: "fail/warning", Field: "/spec/volumes/0/hostPath"},
 		{Name: "local volume", Manifests: "apiVersion: v1\nkind: PersistentVolume\nmetadata: {name: p}\nspec: {local: {path: /mnt}, capacity: {storage: 1Gi}, accessModes: [ReadWriteOnce]}\n", Want: "fail/warning"},
 		{Name: "emptyDir", Manifests: "apiVersion: v1\nkind: Pod\nmetadata: {name: p}\nspec: {containers: [{name: a, image: b}], volumes: [{name: tmp, emptyDir: {}}]}\n", Want: "none"},
+	})
+}
+
+func TestDeclarationsDecideTheMissingClass(t *testing.T) {
+	gone := testkit.Declare(contract.Declaration{Capability: contract.DeclareStorageClass, Subject: "local-path", Available: false})
+	testkit.Run(t, "KT-STOR-002", []testkit.Case{
+		{Name: "a default that is declared unavailable", Manifests: claim(""), Profile: []testkit.Mod{gone}, Want: "unknown/warning", Contains: "disagree"},
+	})
+	testkit.Run(t, "KT-STOR-001", []testkit.Case{
+		{Name: "declared", Manifests: claim(", storageClassName: gp2"), Profile: []testkit.Mod{testkit.Cover(contract.SectionStorageClasses, contract.CoverageForbidden), testkit.Declare(contract.Declaration{Capability: contract.DeclareStorageClass, Subject: "gp2", Available: false})}, Want: "fail/blocker", Contains: "is declared unavailable"},
 	})
 }

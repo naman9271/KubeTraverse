@@ -65,3 +65,13 @@ func TestLifecycle(t *testing.T) {
 		{Name: "stable version", Manifests: object("apps/v1", "Deployment"), Want: "none"},
 	})
 }
+
+func TestSuppliedDefinitionReplacesTheInstalledOne(t *testing.T) {
+	installed := []testkit.Mod{testkit.Serve("example.test", "v1", true, "Widget"), testkit.Serve("example.test", "v1alpha1", true, "Widget")}
+	old := "---\napiVersion: apiextensions.k8s.io/v1beta1\nkind: CustomResourceDefinition\nmetadata: {name: widgets.example.test}\nspec: {group: example.test, scope: Namespaced, version: v1alpha1, names: {kind: Widget, plural: widgets}, versions: [{name: v1, served: true, storage: true}, {name: v1alpha1, served: false, storage: false}]}\n"
+	testkit.Run(t, "KT-API-002", []testkit.Case{
+		{Name: "served by both", Manifests: object("example.test/v1", "Widget") + crd, Profile: installed, Want: "pass"},
+		{Name: "switched off by the supplied definition", Manifests: object("example.test/v1alpha1", "Widget") + crd, Profile: installed, Want: "fail/blocker", Contains: "replaces the installed one"},
+		{Name: "older definition with a list of versions", Manifests: object("example.test/v1alpha1", "Widget") + old, Want: "fail/blocker"},
+	})
+}

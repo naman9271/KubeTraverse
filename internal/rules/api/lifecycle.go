@@ -46,3 +46,12 @@ func reached(at string, major, minor int) bool {
 	}
 	return major > wantMajor || major == wantMajor && minor >= wantMinor
 }
+
+func Removed(group, version, kind string, major, minor int) bool {
+	at := lifecycles[group+"/"+version+"/"+kind].Removed
+	return at != "" && reached(at, major, minor)
+}
+
+func Replacement(group, version, kind string) string {
+	return lifecycles[group+"/"+version+"/"+kind].Replacement
+}

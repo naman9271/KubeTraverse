@@ -1,6 +1,6 @@
 # Stateless application
 
-A Deployment with its Service, ConfigMap and ServiceAccount. Everything it needs is in the bundle, so it should have no confirmed findings on either cluster.
+A Deployment with its Service, ConfigMap and ServiceAccount. Everything it needs is in the bundle, so it should have no confirmed findings on either cluster. The admission policy of the test clusters leaves one open question.
 
 ## Setup
 
@@ -14,7 +14,10 @@ kubetraverse assess --input testdata/fixtures/stateless/manifests --target testd
 
 Targets checked: `kind` and `k3s`. Every other result is a pass.
 
-No failures and no unknown results.
+| Target | Rule | Result |
+|---|---|---|
+| kind | KT-ADM-006 | unknown/warning |
+| k3s | KT-ADM-006 | unknown/warning |
 
 ## Versions
 

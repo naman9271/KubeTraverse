@@ -56,3 +56,8 @@ func containsKind(kinds, kind string) bool {
 	}
 	return false
 }
+
+func Integration(kind, annotation string) (provider, integration string, ok bool) {
+	p, ok := match(kind, annotation)
+	return p.provider, p.integration, ok
+}

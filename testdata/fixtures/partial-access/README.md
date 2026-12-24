@@ -16,6 +16,7 @@ Targets checked: `kind-forbidden`. Every other result is a pass.
 
 | Target | Rule | Result |
 |---|---|---|
+| kind-forbidden | KT-ADM-006 | unknown/warning |
 | kind-forbidden | KT-EVID-001 | unknown/warning |
 | kind-forbidden | KT-NET-001 | unknown/warning |
 | kind-forbidden | KT-STOR-001 | unknown/warning |

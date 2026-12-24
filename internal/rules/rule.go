@@ -28,6 +28,7 @@ type Rule struct {
 	Priority    string
 	NeedsSource bool
 	NeedsDryRun bool
+	NeedsTests  bool
 	Doc         Doc
 	Evaluate    func(*Context) []Result
 }
@@ -37,7 +38,9 @@ type Context struct {
 	Target     *facts.Target
 	Source     *facts.Target
 	Validation *contract.ValidationReport
+	External   []*contract.ExternalEvidence
 	Mappings   map[string]Mapping
+	Stopped    func() bool
 }
 
 type Mapping struct {
@@ -48,6 +51,7 @@ type Mapping struct {
 type Result struct {
 	Outcome     contract.Outcome
 	Severity    contract.Severity
+	Confidence  contract.Confidence
 	Object      *input.Object
 	Resource    contract.ResourceKey
 	Field       string
@@ -73,6 +77,13 @@ func (r Result) Limit(items ...string) Result {
 	return r
 }
 
+func Missing(a facts.Answer) string {
+	if a.Status == contract.StatusDeclared {
+		return "is declared unavailable on the target"
+	}
+	return "is not present in the complete target inventory"
+}
+
 func Pass(o *input.Object, field, format string, args ...any) Result {
 	return Result{Outcome: contract.OutcomePass, Severity: contract.SeverityInformation, Object: o, Field: field, Message: fmt.Sprintf(format, args...)}
 }
@@ -85,7 +96,10 @@ func Unknown(severity contract.Severity, o *input.Object, field, format string, 
 	return Result{Outcome: contract.OutcomeUnknown, Severity: severity, Object: o, Field: field, Message: fmt.Sprintf(format, args...)}
 }
 
-const SourceEvidencePrefix = "source:"
+const (
+	SourceEvidencePrefix   = "source:"
+	ExternalEvidencePrefix = "external:"
+)
 
 const PlannedEvidence = "observation on the target: planned in the supplied manifests only"
 

@@ -40,7 +40,7 @@ Summary target
   blocker root causes  2
   confirmed findings   2 blocker, 1 warning, 0 information
   unknown              0 blocker, 1 warning, 1 information
-  passed checks        11
+  passed checks        18
 
 Target  restricted, collected 2026-12-20T10:00:00Z, coverage partial
 
@@ -88,7 +88,7 @@ Summary restricted
   blocker root causes  1
   confirmed findings   1 blocker, 0 warning, 0 information
   unknown              0 blocker, 4 warning, 1 information
-  passed checks        10
+  passed checks        17
 
 Not assessed
   Widget/w: Only the availability of this custom kind was checked. Its specification was not
@@ -96,8 +96,8 @@ Not assessed
 
 Matrix
   admission
-    target        2 checks passed
-    restricted    2 checks passed
+    target        6 checks passed
+    restricted    6 checks passed
   api
     target        1 blocker
     restricted    1 blocker
@@ -105,7 +105,7 @@ Matrix
     target        1 check passed
     restricted    1 check passed
   evidence
-    target        6 checks passed
+    target        9 checks passed
     restricted    1 unknown
   networking
     target        1 unknown
@@ -114,7 +114,7 @@ Matrix
     target        1 blocker, 1 warning, 1 unknown
     restricted    3 unknown
 
-Policy: failed (fail on blocker, unknown results: report)
+Policy: failed (standard mode, fail on blocker, unknown results: report)
   target: confirmed findings at or above blocker: 2
   restricted: confirmed findings at or above blocker: 1
 Results describe the supplied manifests and evidence only. They do not certify that a workload will

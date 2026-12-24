@@ -16,8 +16,10 @@ Targets checked: `kind` and `k3s`. Every other result is a pass.
 
 | Target | Rule | Result |
 |---|---|---|
-| kind | KT-ADM-001 | fail/warning |
-| k3s | KT-ADM-001 | unknown/warning |
+| kind | KT-ADM-001 | unknown/blocker |
+| kind | KT-ADM-006 | unknown/warning |
+| k3s | KT-ADM-001 | unknown/blocker |
+| k3s | KT-ADM-006 | unknown/warning |
 
 ## Versions
 

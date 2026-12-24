@@ -1,6 +1,6 @@
 # Portability assessment
 
-Policy failed: fail on blocker, unknown results report.
+Policy failed: standard mode, fail on blocker, unknown results report.
 
 - target: confirmed findings at or above blocker: 2
 - restricted: confirmed findings at or above blocker: 1
@@ -17,10 +17,10 @@ This report describes the supplied manifests and evidence only. It does not cert
 
 | Category | target | restricted |
 |---|---|---|
-| admission | 2 checks passed | 2 checks passed |
+| admission | 6 checks passed | 6 checks passed |
 | api | 1 blocker | 1 blocker |
 | dependency | 1 check passed | 1 check passed |
-| evidence | 6 checks passed | 1 unknown |
+| evidence | 9 checks passed | 1 unknown |
 | networking | 1 unknown | 1 unknown |
 | storage | 1 blocker, 1 warning, 1 unknown | 3 unknown |
 
@@ -41,6 +41,9 @@ Collected 2026-12-20T10:00:00Z. Coverage complete.
 | namespacePolicies | complete |
 | nodePlatforms | complete |
 | resourceQuotas | complete |
+| admissionPolicies | complete |
+| priorityClasses | complete |
+| controllers | complete |
 
 ### BLOCKER: API example.test/v1/Widget
 
@@ -48,6 +51,7 @@ Custom kind example.test/v1/Widget is not served by the target and the supplied 
 
 - Rules: KT-API-002
 - Location: stdin:20, field /apiVersion
+- Confidence: high
 - Evidence: ev-api, ev-manifests
 - Next step: Install the operator or CustomResourceDefinition that provides this kind, then collect the evidence again.
 - Affected paths:
@@ -59,6 +63,7 @@ StorageClass "gp3" is not present in the complete target inventory. The target o
 
 - Rules: KT-STOR-001, KT-STOR-005
 - Location: stdin:13, field /spec/volumeClaimTemplates/0/spec/storageClassName
+- Confidence: high
 - Evidence: ev-manifests, ev-storage
 - Next step: Choose and validate a target class with equivalent required capabilities; plan data transfer separately.
 - Limitation: Pre-created PersistentVolumes on the target that use this class name were not inspected.
@@ -72,6 +77,7 @@ The Service needs a load balancer, and the target implementation is unknown: no 
 
 - Rules: KT-NET-003
 - Location: stdin:18, field /spec/type
+- Confidence: low
 - Evidence: ev-manifests
 - Missing evidence: loadBalancer: unknown
 - Next step: Create a test Service of type LoadBalancer on a non-production target or ask its operator, then record the answer as a declaration.
@@ -85,6 +91,7 @@ Whether StorageClass "gp3" supports ReadWriteOnce with volume mode Filesystem is
 
 - Rules: KT-STOR-004
 - Location: stdin:13, field /spec/volumeClaimTemplates/0/spec/accessModes
+- Confidence: low
 - Evidence: ev-manifests
 - Missing evidence: storageClass support for gp3: not declared
 - Next step: Check the driver documentation and record the supported modes in a declaration.
@@ -108,6 +115,9 @@ Collected 2026-12-20T10:00:00Z. Coverage partial.
 | namespacePolicies | complete |
 | nodePlatforms | complete |
 | resourceQuotas | complete |
+| admissionPolicies | complete |
+| priorityClasses | complete |
+| controllers | complete |
 
 ### BLOCKER: API example.test/v1/Widget
 
@@ -115,6 +125,7 @@ Custom kind example.test/v1/Widget is not served by the target and the supplied 
 
 - Rules: KT-API-002
 - Location: stdin:20, field /apiVersion
+- Confidence: high
 - Evidence: ev-api, ev-manifests
 - Next step: Install the operator or CustomResourceDefinition that provides this kind, then collect the evidence again.
 - Affected paths:
@@ -126,6 +137,7 @@ The Service needs a load balancer, and the target implementation is unknown: no 
 
 - Rules: KT-NET-003
 - Location: stdin:18, field /spec/type
+- Confidence: low
 - Evidence: ev-manifests
 - Missing evidence: loadBalancer: unknown
 - Next step: Create a test Service of type LoadBalancer on a non-production target or ask its operator, then record the answer as a declaration.
@@ -139,6 +151,7 @@ Whether StorageClass "gp3" exists on the target is unknown: the collector was no
 
 - Rules: KT-STOR-001, KT-STOR-005
 - Location: stdin:13, field /spec/volumeClaimTemplates/0/spec/storageClassName
+- Confidence: low
 - Evidence: ev-manifests, ev-storage
 - Missing evidence: storageClasses: forbidden
 - Next step: Collect the StorageClass inventory with a role that may list storageclasses.
@@ -151,6 +164,7 @@ Whether StorageClass "gp3" exists on the target is unknown: the collector was no
 Coverage of storageClasses is forbidden, so results that depend on it can be unknown.
 
 - Rules: KT-EVID-001
+- Confidence: low
 - Evidence: ev-storage
 - Missing evidence: storageClasses: forbidden
 - Next step: Collect this section again with a role that may read it.
@@ -163,6 +177,7 @@ Whether StorageClass "gp3" supports ReadWriteOnce with volume mode Filesystem is
 
 - Rules: KT-STOR-004
 - Location: stdin:13, field /spec/volumeClaimTemplates/0/spec/accessModes
+- Confidence: low
 - Evidence: ev-manifests
 - Missing evidence: storageClass support for gp3: not declared
 - Next step: Check the driver documentation and record the supported modes in a declaration.
@@ -177,4 +192,5 @@ Whether StorageClass "gp3" supports ReadWriteOnce with volume mode Filesystem is
 
 - Results describe the supplied manifests and evidence only. They do not certify that a workload will run.
 - Unknown results are gaps in evidence and must not be read as success.
+- Images were not pulled. A registry is mentioned only when it is private, declared or covered by an imported check.
 - The input digest covers sanitised content. Changes to Secret data, literal environment values, commands and arguments do not alter it.

@@ -22,6 +22,8 @@ Targets checked: `kind`, `k3s` and `example-cloud`. Every other result is a pass
 | k3s | KT-STOR-001 | fail/blocker |
 | k3s | KT-STOR-004 | unknown/information |
 | k3s | KT-STOR-005 | fail/warning |
+| example-cloud | KT-ADM-006 | unknown/information |
+| example-cloud | KT-OPS-001 | unknown/information |
 | example-cloud | KT-STOR-004 | unknown/information |
 
 ## Versions

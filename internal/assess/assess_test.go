@@ -264,7 +264,7 @@ func TestDifferentProblemAtTheSameFieldIsNew(t *testing.T) {
 	}
 	port, privileged := ", ports: [{containerPort: 1, hostPort: 1}]", ", securityContext: {privileged: true}"
 	run := func(manifests string, baseline *contract.Report) *contract.Report {
-		return testkit.Assess(t, manifests, assess.Options{Baseline: baseline, FailOn: assess.FailOnWarning}, target)
+		return testkit.Assess(t, manifests, assess.Options{Baseline: baseline, UnknownPolicy: assess.UnknownFail}, target)
 	}
 	base := run(pod(port), nil)
 	if r := run(pod(privileged), base); r.Policy.Passed {

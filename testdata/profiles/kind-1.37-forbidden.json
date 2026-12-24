@@ -3,7 +3,7 @@
   "kind": "CapabilityProfile",
   "profileId": "kind-forbidden",
   "origin": "observed",
-  "collectedAt": "2026-12-24T01:33:04Z",
+  "collectedAt": "2026-12-24T12:18:56Z",
   "collectorVersion": "0.1.0-dev",
   "scope": {
     "namespaces": [
@@ -11,12 +11,15 @@
     ]
   },
   "coverage": {
+    "admissionPolicies": "forbidden",
     "apiDiscovery": "complete",
+    "controllers": "not_collected",
     "csiDrivers": "forbidden",
     "gatewayClasses": "not_served",
     "ingressClasses": "forbidden",
     "namespacePolicies": "forbidden",
     "nodePlatforms": "not_collected",
+    "priorityClasses": "forbidden",
     "resourceQuotas": "not_collected",
     "runtimeClasses": "forbidden",
     "serverVersion": "complete",
@@ -1252,6 +1255,20 @@
     "loadBalancer": {
       "status": "unknown",
       "reason": "implementation not independently verified"
+    },
+    "admissionPolicies": {
+      "status": "unknown",
+      "evidenceId": "ev-admission",
+      "reason": "the credentials do not permit this request"
+    },
+    "priorityClasses": {
+      "status": "unknown",
+      "evidenceId": "ev-priority",
+      "reason": "the credentials do not permit this request"
+    },
+    "controllers": {
+      "status": "unknown",
+      "reason": "collection of this section was not requested"
     }
   },
   "evidence": [
@@ -1259,7 +1276,7 @@
       "id": "ev-server",
       "source": "kubernetes-api",
       "locator": "/version",
-      "observedAt": "2026-12-24T01:33:04Z",
+      "observedAt": "2026-12-24T12:18:56Z",
       "toolVersion": "0.1.0-dev",
       "collectionStatus": "complete",
       "scope": "cluster",
@@ -1269,7 +1286,7 @@
       "id": "ev-api",
       "source": "kubernetes-api",
       "locator": "/api, /apis",
-      "observedAt": "2026-12-24T01:33:04Z",
+      "observedAt": "2026-12-24T12:18:56Z",
       "toolVersion": "0.1.0-dev",
       "collectionStatus": "complete",
       "scope": "cluster",
@@ -1279,7 +1296,7 @@
       "id": "ev-storage",
       "source": "kubernetes-api",
       "locator": "storage.k8s.io/v1/storageclasses",
-      "observedAt": "2026-12-24T01:33:04Z",
+      "observedAt": "2026-12-24T12:18:56Z",
       "toolVersion": "0.1.0-dev",
       "collectionStatus": "forbidden",
       "scope": "cluster",
@@ -1289,7 +1306,7 @@
       "id": "ev-csi",
       "source": "kubernetes-api",
       "locator": "storage.k8s.io/v1/csidrivers",
-      "observedAt": "2026-12-24T01:33:04Z",
+      "observedAt": "2026-12-24T12:18:56Z",
       "toolVersion": "0.1.0-dev",
       "collectionStatus": "forbidden",
       "scope": "cluster",
@@ -1299,7 +1316,7 @@
       "id": "ev-snapshot",
       "source": "kubernetes-api",
       "locator": "snapshot.storage.k8s.io/v1/volumesnapshotclasses",
-      "observedAt": "2026-12-24T01:33:04Z",
+      "observedAt": "2026-12-24T12:18:56Z",
       "toolVersion": "0.1.0-dev",
       "collectionStatus": "not_served",
       "scope": "cluster",
@@ -1309,7 +1326,7 @@
       "id": "ev-ingress",
       "source": "kubernetes-api",
       "locator": "networking.k8s.io/v1/ingressclasses",
-      "observedAt": "2026-12-24T01:33:04Z",
+      "observedAt": "2026-12-24T12:18:56Z",
       "toolVersion": "0.1.0-dev",
       "collectionStatus": "forbidden",
       "scope": "cluster",
@@ -1319,7 +1336,7 @@
       "id": "ev-gateway",
       "source": "kubernetes-api",
       "locator": "gateway.networking.k8s.io/v1/gatewayclasses",
-      "observedAt": "2026-12-24T01:33:04Z",
+      "observedAt": "2026-12-24T12:18:56Z",
       "toolVersion": "0.1.0-dev",
       "collectionStatus": "not_served",
       "scope": "cluster",
@@ -1329,7 +1346,7 @@
       "id": "ev-runtime",
       "source": "kubernetes-api",
       "locator": "node.k8s.io/v1/runtimeclasses",
-      "observedAt": "2026-12-24T01:33:04Z",
+      "observedAt": "2026-12-24T12:18:56Z",
       "toolVersion": "0.1.0-dev",
       "collectionStatus": "forbidden",
       "scope": "cluster",
@@ -1339,10 +1356,30 @@
       "id": "ev-namespaces",
       "source": "kubernetes-api",
       "locator": "v1/namespaces",
-      "observedAt": "2026-12-24T01:33:04Z",
+      "observedAt": "2026-12-24T12:18:56Z",
       "toolVersion": "0.1.0-dev",
       "collectionStatus": "forbidden",
       "scope": "namespaces: demo",
+      "redaction": "allowlisted fields only"
+    },
+    {
+      "id": "ev-admission",
+      "source": "kubernetes-api",
+      "locator": "admissionregistration.k8s.io",
+      "observedAt": "2026-12-24T12:18:56Z",
+      "toolVersion": "0.1.0-dev",
+      "collectionStatus": "forbidden",
+      "scope": "cluster",
+      "redaction": "allowlisted fields only"
+    },
+    {
+      "id": "ev-priority",
+      "source": "kubernetes-api",
+      "locator": "scheduling.k8s.io/v1/priorityclasses",
+      "observedAt": "2026-12-24T12:18:56Z",
+      "toolVersion": "0.1.0-dev",
+      "collectionStatus": "forbidden",
+      "scope": "cluster",
       "redaction": "allowlisted fields only"
     }
   ],
@@ -1354,13 +1391,13 @@
     "secretValues": "never requested"
   },
   "collection": {
-    "requests": 8,
+    "requests": 13,
     "retries": 0,
-    "durationMillis": 18
+    "durationMillis": 21
   },
   "integrity": {
     "algorithm": "sha256",
     "canonicalization": "kubetraverse-canonical-json/v1",
-    "digest": "sha256:bdfbdd90b8d15792d772766d741480435b573f9b61e355b644073f2ce04be67f"
+    "digest": "sha256:7b1d899686853c516c7de13c280f916b5d6293fcc12e51e8ccb462d3bccbc5c3"
   }
 }

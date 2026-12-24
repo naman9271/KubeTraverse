@@ -32,25 +32,46 @@ func TestPodSecurityRule(t *testing.T) {
 	testkit.Run(t, "KT-ADM-001", []testkit.Case{
 		{Name: "not applicable", Manifests: "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: c}\n", Want: "none"},
 		{Name: "fits baseline", Manifests: plainPod, Want: "pass"},
-		{Name: "violates baseline", Manifests: privilegedPod, Want: "fail/warning", Contains: "hostNetwork"},
-		{Name: "violates restricted", Manifests: plainPod, Profile: []testkit.Mod{restricted}, Want: "fail/warning", Contains: "runAsNonRoot"},
+		{Name: "violates baseline", Manifests: privilegedPod, Want: "unknown/blocker", Contains: "hostNetwork"},
+		{Name: "violates restricted", Manifests: plainPod, Profile: []testkit.Mod{restricted}, Want: "unknown/blocker", Contains: "runAsNonRoot"},
 		{Name: "fits restricted", Manifests: hardenedPod, Profile: []testkit.Mod{restricted}, Want: "pass"},
 		{Name: "no label", Manifests: plainPod, Profile: []testkit.Mod{labels(nil)}, Want: "unknown/information"},
 		{Name: "no label and beyond baseline", Manifests: privilegedPod, Profile: []testkit.Mod{labels(nil)}, Want: "unknown/warning"},
 		{Name: "hardened needs no evidence", Manifests: hardenedPod, Profile: []testkit.Mod{testkit.Cover(contract.SectionNamespacePolicies, contract.CoverageForbidden)}, Want: "pass"},
 		{Name: "forbidden", Manifests: plainPod, Profile: []testkit.Mod{testkit.Cover(contract.SectionNamespacePolicies, contract.CoverageForbidden)}, Want: "unknown/information"},
 		{Name: "volume without a source", Manifests: hardenedPod + "  volumes: [{name: a, emptyDir: }, {name: b}, {name: c, hostPath: }]\n", Profile: []testkit.Mod{restricted}, Want: "pass"},
-		{Name: "volume with a host path", Manifests: hardenedPod + "  volumes: [{name: a, hostPath: {path: /x}}]\n", Profile: []testkit.Mod{restricted}, Want: "fail/warning", Contains: "volume"},
+		{Name: "volume with a host path", Manifests: hardenedPod + "  volumes: [{name: a, hostPath: {path: /x}}]\n", Profile: []testkit.Mod{restricted}, Want: "unknown/blocker", Contains: "volume"},
 		{Name: "hidden pin could reject", Manifests: sysctl, Profile: []testkit.Mod{labels(nil)}, Want: "unknown/information", Contains: "older version"},
-		{Name: "pin on the target survives", Manifests: sysctl + restrictedNamespace, Profile: []testkit.Mod{labels(map[string]string{"enforce": "baseline", "enforce-version": "v1.30"})}, Want: "fail/warning", Contains: "sysctls"},
+		{Name: "pin on the target survives", Manifests: sysctl + restrictedNamespace, Profile: []testkit.Mod{labels(map[string]string{"enforce": "baseline", "enforce-version": "v1.30"})}, Want: "unknown/blocker", Contains: "sysctls"},
 		{Name: "level in the bundle for a hidden namespace", Manifests: sysctl + restrictedNamespace, Profile: []testkit.Mod{testkit.Cover(contract.SectionNamespacePolicies, contract.CoverageForbidden)}, Want: "unknown/warning", Contains: "some versions"},
 		{Name: "server version unknown", Manifests: sysctl, Profile: []testkit.Mod{restricted, testkit.Cover(contract.SectionServerVersion, contract.CoverageForbidden)}, Want: "unknown/warning", Contains: "some versions"},
 		{Name: "server version known", Manifests: sysctl, Profile: []testkit.Mod{restricted}, Want: "pass"},
 		{Name: "pinned above the server", Manifests: probeHost, Profile: []testkit.Mod{labels(map[string]string{"enforce": "baseline", "enforce-version": "v1.36"}), serverMinor("33")}, Want: "pass"},
-		{Name: "pinned at the server", Manifests: probeHost, Profile: []testkit.Mod{labels(map[string]string{"enforce": "baseline", "enforce-version": "v1.36"})}, Want: "fail/warning", Contains: "host field"},
+		{Name: "pinned at the server", Manifests: probeHost, Profile: []testkit.Mod{labels(map[string]string{"enforce": "baseline", "enforce-version": "v1.36"})}, Want: "unknown/blocker", Contains: "host field"},
 		{Name: "invalid level", Manifests: plainPod, Profile: []testkit.Mod{labels(map[string]string{"enforce": "strict"})}, Want: "unknown/warning", Contains: "unrecognised"},
+		{Name: "violation without further exemptions", Manifests: privilegedPod, Profile: []testkit.Mod{exempt("none", true)}, Want: "fail/blocker", Contains: "hostNetwork"},
+		{Name: "violation in a template", Manifests: privilegedTemplate, Profile: []testkit.Mod{exempt("none", true)}, Want: "fail/blocker", Contains: "hostNetwork"},
+		{Name: "exempt namespace", Manifests: privilegedPod, Profile: []testkit.Mod{exempt("namespace/demo", true)}, Want: "pass", Contains: "exempt"},
+		{Name: "exempt runtime class", Manifests: strings.Replace(privilegedPod, "hostNetwork: true", "hostNetwork: true, runtimeClassName: gvisor", 1), Profile: []testkit.Mod{exempt("runtimeClass/gvisor", true)}, Want: "pass", Contains: "exempt"},
+		{Name: "another namespace is exempt", Manifests: privilegedPod, Profile: []testkit.Mod{exempt("namespace/other", true)}, Want: "unknown/blocker"},
+		{Name: "another namespace is exempt and nothing else", Manifests: privilegedPod, Profile: []testkit.Mod{exempt("namespace/other", true), exempt("none", true)}, Want: "fail/blocker"},
+		{Name: "exempt users could create a bare Pod", Manifests: privilegedPod, Profile: []testkit.Mod{exempt("user/ci", true), exempt("none", true)}, Want: "unknown/blocker"},
+		{Name: "controllers create the Pods of a template", Manifests: privilegedTemplate, Profile: []testkit.Mod{exempt("user/ci", true), exempt("none", true)}, Want: "fail/blocker"},
+		{Name: "declared default level", Manifests: privilegedPod, Profile: []testkit.Mod{labels(nil), defaultLevel("baseline"), exempt("none", true)}, Want: "fail/blocker"},
+		{Name: "declared open default", Manifests: privilegedPod, Profile: []testkit.Mod{labels(nil), defaultLevel("privileged")}, Want: "pass"},
+		{Name: "conflicting defaults", Manifests: privilegedPod, Profile: []testkit.Mod{labels(nil), defaultLevel("privileged"), defaultLevel("baseline")}, Want: "unknown/warning"},
 		{Name: "level from the bundle wins", Manifests: privilegedPod + "---\napiVersion: v1\nkind: Namespace\nmetadata: {name: demo, labels: {pod-security.kubernetes.io/enforce: privileged}}\n", Want: "pass", Contains: "supplied Namespace manifest"},
 	})
+}
+
+const privilegedTemplate = "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: d}\nspec: {template: {spec: {hostNetwork: true, containers: [{name: main, image: x}]}}}\n"
+
+func exempt(subject string, available bool) testkit.Mod {
+	return testkit.Declare(contract.Declaration{ID: "decl-" + strings.ReplaceAll(subject, "/", "-"), Capability: contract.DeclarePodSecurityExemption, Subject: subject, Available: available})
+}
+
+func defaultLevel(level string) testkit.Mod {
+	return testkit.Declare(contract.Declaration{ID: "decl-default-" + level, Capability: contract.DeclarePodSecurityDefault, Subject: level, Available: true})
 }
 
 const sysctl = `

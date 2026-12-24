@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/naman9271/kubetraverse/internal/evidence"
+	"github.com/naman9271/kubetraverse/internal/rules"
 	"github.com/naman9271/kubetraverse/pkg/contract"
 )
 
@@ -18,14 +19,14 @@ func threshold(failOn string) int {
 }
 
 func applyPolicy(r *contract.Report, opts Options) error {
-	r.Policy = contract.PolicyResult{FailOn: opts.FailOn, UnknownPolicy: opts.UnknownPolicy, Passed: true}
+	r.Policy = contract.PolicyResult{Mode: opts.Mode, FailOn: opts.FailOn, UnknownPolicy: opts.UnknownPolicy, Passed: true}
 	if opts.MaxAge > 0 {
 		r.Policy.MaxEvidenceAge = opts.MaxAge.String()
 	}
 	known := map[string]contract.Finding{}
 	var earlier, current map[string]string
 	if opts.Baseline != nil {
-		digest, err := evidence.Digest(opts.Baseline)
+		digest, err := evidence.ReportDigest(opts.Baseline)
 		if err != nil {
 			return &InternalError{Reason: "baseline digest could not be computed"}
 		}
@@ -36,14 +37,25 @@ func applyPolicy(r *contract.Report, opts Options) error {
 			RuleVersionChanges: RuleVersionChanges(opts.Baseline, r),
 		}
 		earlier, current = Requirements(opts.Baseline), Requirements(r)
+		old := map[string]contract.Finding{}
 		for _, f := range opts.Baseline.Findings {
 			if f.Suppression == nil {
-				known[f.ID] = f
+				old[f.ID] = f
+			}
+		}
+		for id, was := range Match(opts.Baseline, r, func(s string) string { return s }) {
+			if f, ok := old[was]; ok {
+				known[id] = f
 			}
 		}
 	}
 	limit := threshold(opts.FailOn)
-	fails, unknowns := map[string]int{}, map[string]int{}
+	fails, unknowns, planned := map[string]int{}, map[string]int{}, map[string]int{}
+	ignored := 0
+	severity := contract.SeverityWarning.Rank()
+	if opts.Mode == ModeStrict {
+		severity = contract.SeverityInformation.Rank()
+	}
 	for _, f := range r.Findings {
 		if f.Suppression != nil {
 			continue
@@ -65,12 +77,22 @@ func applyPolicy(r *contract.Report, opts Options) error {
 			}
 		case contract.OutcomeUnknown:
 			old := inBaseline && before.Outcome == contract.OutcomeUnknown && before.Severity.Rank() >= f.Severity.Rank()
-			if !old && f.Severity.Rank() >= contract.SeverityWarning.Rank() {
+			switch {
+			case old:
+			case opts.Mode == ModeStrict && isPlanned(f):
+				planned[f.TargetProfile]++
+			case f.Severity.Rank() >= severity:
 				unknowns[f.TargetProfile]++
+			}
+			if opts.UnknownPolicy == UnknownReport || old || isPlanned(f) || f.Severity.Rank() < severity {
+				ignored++
 			}
 		}
 	}
-	qualifier := ""
+	qualifier, level := "", " of warning severity or higher"
+	if opts.Mode == ModeStrict {
+		level = ""
+	}
 	if opts.Baseline != nil {
 		qualifier = " not in the baseline"
 	}
@@ -81,10 +103,40 @@ func applyPolicy(r *contract.Report, opts Options) error {
 		}
 		if n := unknowns[t.ProfileID]; n > 0 && opts.UnknownPolicy == UnknownFail {
 			r.Policy.Passed = false
-			r.Policy.Reasons = append(r.Policy.Reasons, fmt.Sprintf("%s: unknown findings of warning severity or higher%s: %d", t.ProfileID, qualifier, n))
+			r.Policy.Reasons = append(r.Policy.Reasons, fmt.Sprintf("%s: unknown findings%s%s: %d", t.ProfileID, level, qualifier, n))
+		}
+		if n := planned[t.ProfileID]; n > 0 {
+			r.Policy.Notes = append(r.Policy.Notes, fmt.Sprintf("%s: %d requirements are met only by the supplied manifests themselves and were not counted as unknown", t.ProfileID, n))
+		}
+	}
+	if r.Policy.Passed {
+		if ignored > 0 {
+			r.Policy.Notes = append(r.Policy.Notes, fmt.Sprintf("%d unknown results did not affect this result", ignored))
+		}
+		if opts.Mode == ModeStandard {
+			r.Policy.Notes = append(r.Policy.Notes, "a pass in standard mode is not proof of portability")
 		}
 	}
 	return nil
+}
+
+func Judge(r *contract.Report) (contract.PolicyResult, error) {
+	again := *r
+	mode := r.Policy.Mode
+	if mode == "" {
+		mode = ModeStandard
+	}
+	err := applyPolicy(&again, Options{Mode: mode, FailOn: r.Policy.FailOn, UnknownPolicy: r.Policy.UnknownPolicy})
+	return again.Policy, err
+}
+
+func isPlanned(f contract.Finding) bool {
+	for _, m := range f.MissingEvidence {
+		if m != rules.PlannedEvidence {
+			return false
+		}
+	}
+	return len(f.MissingEvidence) > 0
 }
 
 func Requirements(r *contract.Report) map[string]string {

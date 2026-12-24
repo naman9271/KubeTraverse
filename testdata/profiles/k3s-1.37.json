@@ -3,7 +3,7 @@
   "kind": "CapabilityProfile",
   "profileId": "k3s",
   "origin": "observed",
-  "collectedAt": "2026-12-24T00:58:35Z",
+  "collectedAt": "2026-12-24T12:22:29Z",
   "collectorVersion": "0.1.0-dev",
   "scope": {
     "namespaces": [
@@ -11,12 +11,15 @@
     ]
   },
   "coverage": {
+    "admissionPolicies": "complete",
     "apiDiscovery": "complete",
+    "controllers": "complete",
     "csiDrivers": "complete",
     "gatewayClasses": "complete",
     "ingressClasses": "complete",
     "namespacePolicies": "complete",
     "nodePlatforms": "complete",
+    "priorityClasses": "complete",
     "resourceQuotas": "complete",
     "runtimeClasses": "complete",
     "serverVersion": "complete",
@@ -2002,7 +2005,11 @@
       "value": [
         {
           "name": "demo",
-          "present": true
+          "present": true,
+          "podSecurity": {
+            "enforce": "restricted",
+            "enforce-version": "v1.37"
+          }
         }
       ]
     },
@@ -2021,6 +2028,14 @@
             "key": "kubernetes.io/hostname",
             "distinctValues": 1
           }
+        ],
+        "groups": [
+          {
+            "os": "linux",
+            "architecture": "amd64",
+            "cpuMillis": 12000,
+            "memoryMiB": 11663
+          }
         ]
       },
       "limitations": [
@@ -2035,6 +2050,115 @@
     "loadBalancer": {
       "status": "unknown",
       "reason": "implementation not independently verified"
+    },
+    "admissionPolicies": {
+      "status": "observed",
+      "evidenceId": "ev-admission",
+      "value": [
+        {
+          "name": "no-host-network",
+          "configuration": "no-host-network",
+          "type": "policy",
+          "failurePolicy": "Fail",
+          "rules": [
+            {
+              "groups": [
+                "apps"
+              ],
+              "versions": [
+                "v1"
+              ],
+              "resources": [
+                "deployments"
+              ],
+              "operations": [
+                "CREATE"
+              ],
+              "scope": "*"
+            }
+          ],
+          "namespaceSelector": [
+            {
+              "key": "kubernetes.io/metadata.name",
+              "operator": "In",
+              "values": [
+                "demo"
+              ]
+            }
+          ],
+          "actions": [
+            "Deny"
+          ],
+          "backend": "builtin"
+        },
+        {
+          "name": "safe-upgrades.gateway.networking.k8s.io",
+          "configuration": "safe-upgrades.gateway.networking.k8s.io",
+          "type": "policy",
+          "failurePolicy": "Fail",
+          "rules": [
+            {
+              "groups": [
+                "apiextensions.k8s.io"
+              ],
+              "versions": [
+                "v1"
+              ],
+              "resources": [
+                "*"
+              ],
+              "operations": [
+                "CREATE",
+                "UPDATE"
+              ],
+              "scope": "*"
+            }
+          ],
+          "conditional": true,
+          "actions": [
+            "Deny"
+          ],
+          "backend": "builtin"
+        }
+      ]
+    },
+    "priorityClasses": {
+      "status": "observed",
+      "evidenceId": "ev-priority",
+      "value": [
+        {
+          "name": "system-cluster-critical",
+          "default": false
+        },
+        {
+          "name": "system-node-critical",
+          "default": false
+        }
+      ]
+    },
+    "controllers": {
+      "status": "observed",
+      "evidenceId": "ev-controllers",
+      "value": [
+        {
+          "name": "local-path-provisioner",
+          "kind": "Deployment",
+          "desired": 1,
+          "ready": 1
+        },
+        {
+          "name": "metrics-server",
+          "kind": "Deployment",
+          "desired": 1,
+          "ready": 1
+        },
+        {
+          "name": "traefik",
+          "kind": "Deployment",
+          "desired": 1,
+          "ready": 1
+        }
+      ]
     }
   },
   "evidence": [
@@ -2042,7 +2166,7 @@
       "id": "ev-server",
       "source": "kubernetes-api",
       "locator": "/version",
-      "observedAt": "2026-12-24T00:58:35Z",
+      "observedAt": "2026-12-24T12:22:29Z",
       "toolVersion": "0.1.0-dev",
       "collectionStatus": "complete",
       "scope": "cluster",
@@ -2052,7 +2176,7 @@
       "id": "ev-api",
       "source": "kubernetes-api",
       "locator": "/api, /apis",
-      "observedAt": "2026-12-24T00:58:35Z",
+      "observedAt": "2026-12-24T12:22:29Z",
       "toolVersion": "0.1.0-dev",
       "collectionStatus": "complete",
       "scope": "cluster",
@@ -2062,7 +2186,7 @@
       "id": "ev-storage",
       "source": "kubernetes-api",
       "locator": "storage.k8s.io/v1/storageclasses",
-      "observedAt": "2026-12-24T00:58:35Z",
+      "observedAt": "2026-12-24T12:22:29Z",
       "toolVersion": "0.1.0-dev",
       "collectionStatus": "complete",
       "scope": "cluster",
@@ -2072,7 +2196,7 @@
       "id": "ev-csi",
       "source": "kubernetes-api",
       "locator": "storage.k8s.io/v1/csidrivers",
-      "observedAt": "2026-12-24T00:58:35Z",
+      "observedAt": "2026-12-24T12:22:29Z",
       "toolVersion": "0.1.0-dev",
       "collectionStatus": "complete",
       "scope": "cluster",
@@ -2082,7 +2206,7 @@
       "id": "ev-snapshot",
       "source": "kubernetes-api",
       "locator": "snapshot.storage.k8s.io/v1/volumesnapshotclasses",
-      "observedAt": "2026-12-24T00:58:35Z",
+      "observedAt": "2026-12-24T12:22:29Z",
       "toolVersion": "0.1.0-dev",
       "collectionStatus": "not_served",
       "scope": "cluster",
@@ -2092,7 +2216,7 @@
       "id": "ev-ingress",
       "source": "kubernetes-api",
       "locator": "networking.k8s.io/v1/ingressclasses",
-      "observedAt": "2026-12-24T00:58:35Z",
+      "observedAt": "2026-12-24T12:22:29Z",
       "toolVersion": "0.1.0-dev",
       "collectionStatus": "complete",
       "scope": "cluster",
@@ -2102,7 +2226,7 @@
       "id": "ev-gateway",
       "source": "kubernetes-api",
       "locator": "gateway.networking.k8s.io/v1/gatewayclasses",
-      "observedAt": "2026-12-24T00:58:35Z",
+      "observedAt": "2026-12-24T12:22:29Z",
       "toolVersion": "0.1.0-dev",
       "collectionStatus": "complete",
       "scope": "cluster",
@@ -2112,7 +2236,7 @@
       "id": "ev-runtime",
       "source": "kubernetes-api",
       "locator": "node.k8s.io/v1/runtimeclasses",
-      "observedAt": "2026-12-24T00:58:35Z",
+      "observedAt": "2026-12-24T12:22:29Z",
       "toolVersion": "0.1.0-dev",
       "collectionStatus": "complete",
       "scope": "cluster",
@@ -2122,7 +2246,7 @@
       "id": "ev-namespaces",
       "source": "kubernetes-api",
       "locator": "v1/namespaces",
-      "observedAt": "2026-12-24T00:58:35Z",
+      "observedAt": "2026-12-24T12:22:29Z",
       "toolVersion": "0.1.0-dev",
       "collectionStatus": "complete",
       "scope": "namespaces: demo",
@@ -2132,7 +2256,7 @@
       "id": "ev-nodes",
       "source": "kubernetes-api",
       "locator": "v1/nodes",
-      "observedAt": "2026-12-24T00:58:35Z",
+      "observedAt": "2026-12-24T12:22:29Z",
       "toolVersion": "0.1.0-dev",
       "collectionStatus": "complete",
       "scope": "cluster, aggregated",
@@ -2142,10 +2266,40 @@
       "id": "ev-quotas",
       "source": "kubernetes-api",
       "locator": "v1/resourcequotas",
-      "observedAt": "2026-12-24T00:58:35Z",
+      "observedAt": "2026-12-24T12:22:29Z",
       "toolVersion": "0.1.0-dev",
       "collectionStatus": "complete",
       "scope": "namespaces: demo",
+      "redaction": "allowlisted fields only"
+    },
+    {
+      "id": "ev-admission",
+      "source": "kubernetes-api",
+      "locator": "admissionregistration.k8s.io",
+      "observedAt": "2026-12-24T12:22:29Z",
+      "toolVersion": "0.1.0-dev",
+      "collectionStatus": "complete",
+      "scope": "cluster",
+      "redaction": "allowlisted fields only"
+    },
+    {
+      "id": "ev-priority",
+      "source": "kubernetes-api",
+      "locator": "scheduling.k8s.io/v1/priorityclasses",
+      "observedAt": "2026-12-24T12:22:29Z",
+      "toolVersion": "0.1.0-dev",
+      "collectionStatus": "complete",
+      "scope": "cluster",
+      "redaction": "allowlisted fields only"
+    },
+    {
+      "id": "ev-controllers",
+      "source": "kubernetes-api",
+      "locator": "apps/v1 workloads, recognised images only",
+      "observedAt": "2026-12-24T12:22:29Z",
+      "toolVersion": "0.1.0-dev",
+      "collectionStatus": "complete",
+      "scope": "cluster, aggregated",
       "redaction": "allowlisted fields only"
     }
   ],
@@ -2157,13 +2311,13 @@
     "secretValues": "never requested"
   },
   "collection": {
-    "requests": 11,
+    "requests": 19,
     "retries": 0,
-    "durationMillis": 20
+    "durationMillis": 34
   },
   "integrity": {
     "algorithm": "sha256",
     "canonicalization": "kubetraverse-canonical-json/v1",
-    "digest": "sha256:ab811dbc9a0041c1c306acd86e1c3e880c15857baf4723747a9872dbc9f7667a"
+    "digest": "sha256:c16c62383e081b0ff686152029914165d95c7ee43fe98ede43ecd2667e455b26"
   }
 }

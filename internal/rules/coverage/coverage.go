@@ -7,6 +7,7 @@ import (
 	"github.com/naman9271/kubetraverse/internal/graph"
 	"github.com/naman9271/kubetraverse/internal/rules"
 	"github.com/naman9271/kubetraverse/internal/rules/compute"
+	"github.com/naman9271/kubetraverse/internal/rules/storage"
 	"github.com/naman9271/kubetraverse/pkg/contract"
 )
 
@@ -21,7 +22,7 @@ func Rules() []rules.Rule {
 				Fields:      []string{"/coverage/*", "/collectedAt", "/declarations/*"},
 				Evidence:    "Coverage states, timestamps and the configured maximum evidence age.",
 				Semantics:   "Passes per section when coverage is conclusive. Unknown with a warning when a section is partial, forbidden, unavailable or not collected, when the profile is stale, or when a declaration has expired.",
-				Limitations: []string{"Fresh evidence can still be out of date a moment later.", "Resource quotas are judged only when their collection was asked for."},
+				Limitations: []string{"Fresh evidence can still be out of date a moment later.", "Resource quotas, nodes and controllers are judged only when their collection was asked for or a manifest depends on them."},
 				Remediation: "Collect the snapshot again with sufficient read permissions, or renew the declaration.",
 				References:  []string{"https://kubernetes.io/docs/reference/access-authn-authz/rbac/"},
 			},
@@ -53,9 +54,20 @@ func needed(ctx *rules.Context) []contract.Section {
 	if len(ctx.Graph.Claims) > 0 {
 		want[contract.SectionStorageClasses] = true
 	}
+	if storage.UsesDrivers(ctx) {
+		want[contract.SectionCSIDrivers] = true
+	}
 	if len(ctx.Graph.Workloads) > 0 {
 		want[contract.SectionNamespacePolicies] = true
-		want[contract.SectionResourceQuotas] = ctx.Target.CoverageOf(contract.SectionResourceQuotas) != contract.CoverageNotCollected
+		for _, optional := range []contract.Section{contract.SectionResourceQuotas, contract.SectionNodePlatforms} {
+			want[optional] = ctx.Target.CoverageOf(optional) != contract.CoverageNotCollected
+		}
+	}
+	for _, optional := range []contract.Section{contract.SectionAdmissionPolicies, contract.SectionControllers} {
+		want[optional] = len(ctx.Graph.Objects) > 0 && ctx.Target.CoverageOf(optional) != contract.CoverageNotCollected
+	}
+	if storage.PinsVolumes(ctx) {
+		want[contract.SectionNodePlatforms] = true
 	}
 	for _, w := range ctx.Graph.Workloads {
 		if compute.UsesNodes(w) {
@@ -70,6 +82,8 @@ func needed(ctx *rules.Context) []contract.Section {
 	}
 	for _, e := range ctx.Graph.Edges {
 		switch e.Relation {
+		case graph.RelPriorityClass:
+			want[contract.SectionPriorityClasses] = want[contract.SectionPriorityClasses] || ctx.Target.CoverageOf(contract.SectionPriorityClasses) != contract.CoverageNotCollected
 		case graph.RelRuntimeClass:
 			want[contract.SectionRuntimeClasses] = true
 		case graph.RelGatewayClass:
@@ -93,6 +107,7 @@ func evidenceFor(ctx *rules.Context, s contract.Section) []string {
 		contract.SectionServerVersion:         c.ServerVersion.EvidenceID,
 		contract.SectionAPIDiscovery:          c.APIResources.EvidenceID,
 		contract.SectionStorageClasses:        c.StorageClasses.EvidenceID,
+		contract.SectionCSIDrivers:            c.CSIDrivers.EvidenceID,
 		contract.SectionNamespacePolicies:     c.NamespacePolicies.EvidenceID,
 		contract.SectionIngressClasses:        c.IngressClasses.EvidenceID,
 		contract.SectionRuntimeClasses:        c.RuntimeClasses.EvidenceID,
@@ -100,6 +115,9 @@ func evidenceFor(ctx *rules.Context, s contract.Section) []string {
 		contract.SectionVolumeSnapshotClasses: c.VolumeSnapshotClasses.EvidenceID,
 		contract.SectionNodePlatforms:         c.NodePlatforms.EvidenceID,
 		contract.SectionResourceQuotas:        c.ResourceQuotas.EvidenceID,
+		contract.SectionAdmissionPolicies:     c.AdmissionPolicies.EvidenceID,
+		contract.SectionPriorityClasses:       c.PriorityClasses.EvidenceID,
+		contract.SectionControllers:           c.Controllers.EvidenceID,
 	}[s]
 	if id == "" {
 		return nil

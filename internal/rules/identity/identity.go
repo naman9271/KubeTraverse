@@ -63,6 +63,21 @@ func Rules() []rules.Rule {
 			},
 			Evaluate: accounts,
 		},
+		{
+			ID: "KT-ID-003", Version: "1", Category: "identity", Priority: "P1",
+			Title: "External secret store of a cloud provider",
+			Doc: rules.Doc{
+				Problem:     "A SecretStore that reads from the secret manager of one cloud needs credentials for that cloud on every other platform.",
+				AppliesTo:   "SecretStore and ClusterSecretStore objects of External Secrets, and SecretProviderClass objects of the Secrets Store CSI driver.",
+				Fields:      []string{"/spec/provider"},
+				Evidence:    "The provider name in the manifest, and operator declarations about identity integrations of the target.",
+				Semantics:   "Passes when the provider is declared as an available identity integration, and for providers that are not tied to one cloud. Fails with a blocker when it is declared unavailable. Unknown in every other case.",
+				Limitations: []string{"Only the provider name is read. Addresses, roles and keys are discarded.", "The secret manager is never contacted."},
+				Remediation: "Give the target credentials for the store, or point the store to a secret manager that the target can reach.",
+				References:  []string{"https://external-secrets.io/latest/introduction/stability-support/", "https://secrets-store-csi-driver.sigs.k8s.io/"},
+			},
+			Evaluate: secretStores,
+		},
 	}
 }
 

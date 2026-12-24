@@ -33,19 +33,49 @@ var pinnedVersion = regexp.MustCompile(`^v1\.(\d{1,3})$`)
 func Rules() []rules.Rule {
 	return []rules.Rule{
 		{
-			ID: "KT-ADM-001", Version: "1", Category: "admission", Priority: "P0",
+			ID: "KT-ADM-001", Version: "2", Category: "admission", Priority: "P0",
 			Title: "Pod template fits the namespace Pod Security level",
 			Doc: rules.Doc{
 				Problem:     "A Deployment is accepted while its Pods are rejected when the namespace enforces a stricter Pod Security level.",
 				AppliesTo:   "Pod, Deployment, StatefulSet, DaemonSet, ReplicaSet, ReplicationController, Job and CronJob templates.",
 				Fields:      []string{"pod template spec"},
-				Evidence:    "The enforce and enforce-version labels of the namespace, from the bundle or the target profile, and the Pod Security Standards.",
-				Semantics:   "Fails with a warning when the template violates the enforced level. Passes when it fits, or when it satisfies every version of the restricted level. Unknown when no enforced level is visible, or when the policy version is unknown and changes the result.",
-				Limitations: []string{"This is a static advisory. Exemptions, cluster-wide defaults, other admission controllers and OpenShift SCCs are not visible to it."},
+				Evidence:    "The enforce and enforce-version labels of the namespace, from the bundle or the target profile, declarations about exemptions and the cluster-wide default, and the Pod Security Standards.",
+				Semantics:   "Fails with a blocker when the template violates the enforced level and a declaration states that no other exemption exists. Unknown with blocker severity, a potential blocker, when the template violates the enforced level and exemptions are unknown, because the API does not show them. Passes when the template fits, when it satisfies every version of the restricted level, or when a declared exemption covers its namespace or RuntimeClass. A declared cluster-wide default applies to a namespace without a level, and to one that does not exist yet. Unknown when no enforced level is visible, or when the policy version is unknown and changes the result.",
+				Limitations: []string{"Exemptions and the cluster-wide default live in a file on the control plane, so they are known only from declarations.", "Exempt users matter for the user that creates the Pod, which is a controller for every workload except a bare Pod.", "Other admission controllers and OpenShift SCCs are not evaluated."},
 				Remediation: "Adjust the security context, or agree on a namespace level with the target operator.",
 				References:  []string{standardsRef, "https://kubernetes.io/docs/concepts/security/pod-security-admission/"},
 			},
 			Evaluate: podSecurity,
+		},
+		{
+			ID: "KT-ADM-005", Version: "1", Category: "admission", Priority: "P1",
+			Title: "Pod template fits the warn and audit levels",
+			Doc: rules.Doc{
+				Problem:     "A namespace that warns or audits today is often about to enforce the same level.",
+				AppliesTo:   "Pod templates in namespaces with a warn or audit label.",
+				Fields:      []string{"pod template metadata"},
+				Evidence:    "The warn and audit labels of the namespace and the Pod Security Standards.",
+				Semantics:   "Fails with a warning when the template violates the warn level, and with information severity when it violates only the audit level. Neither rejects a Pod. Passes when it fits both. Unknown when a policy version that is not known changes the result, or when a level is not recognised.",
+				Limitations: []string{"Exemptions are not visible."},
+				Remediation: "Adjust the security context before the level is enforced.",
+				References:  []string{standardsRef},
+			},
+			Evaluate: advisoryLevels,
+		},
+		{
+			ID: "KT-ADM-006", Version: "1", Category: "admission", Priority: "P1",
+			Title: "Admission webhooks and policies that apply to the object",
+			Doc: rules.Doc{
+				Problem:     "Validating and mutating webhooks and admission policies on the target can reject an object that is valid everywhere else, and a webhook without a running backend rejects everything that it matches.",
+				AppliesTo:   "Every object, and the Pods that workloads create.",
+				Fields:      []string{"/", "pod template"},
+				Evidence:    "Rules, selectors and failure policies of webhook configurations and bound ValidatingAdmissionPolicies, the state of webhook backends when controllers were collected, and dry-run results.",
+				Semantics:   "Fails with a blocker when a webhook with failurePolicy Fail certainly matches and its Service had no ready endpoint. Unknown with a warning when a webhook or policy matches or may match, because its decision cannot be computed offline. It may match when it names another served version of the kind, or a label that only the controller of the Pods adds. Passes when no collected configuration matches, or when a dry run of the same content was accepted. Unknown once, with information severity, when the configurations were not collected.",
+				Limitations: []string{"Expressions and webhook code are not evaluated.", "Webhooks that are part of the supplied manifests, MutatingAdmissionPolicies and compiled-in admission plugins are not considered.", "A dry run covers the object, not the Pods that its controller creates later."},
+				Remediation: "Run kubetraverse validate against a disposable namespace, or check the policy with its owner.",
+				References:  []string{"https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/", "https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/"},
+			},
+			Evaluate: webhooks,
 		},
 		{
 			ID: "KT-ADM-002", Version: "1", Category: "admission", Priority: "P1", NeedsDryRun: true,
@@ -86,7 +116,7 @@ func Rules() []rules.Rule {
 				Fields:      []string{"containers/*/resources"},
 				Evidence:    "ResourceQuota hard limits of the namespace, from the target profile and the supplied manifests.",
 				Semantics:   "Fails with a warning when a required request or limit is missing. Passes when everything required is stated or when no quota applies. Unknown when quotas could not be read, when only a quota with scopes would require the missing statement, or when the statement is made at Pod level and the target release may ignore it.",
-				Limitations: []string{"A LimitRange can add defaults that satisfy the quota; LimitRanges are not collected.", "Remaining quota is not evaluated."},
+				Limitations: []string{"A LimitRange can add defaults that satisfy the quota; LimitRanges are not collected.", "Remaining quota is not evaluated.", "A supplied quota that replaces one on the target is evaluated in addition to it."},
 				Remediation: "State requests and limits for every container.",
 				References:  []string{quotaRef},
 			},
@@ -120,12 +150,30 @@ func levelFor(ctx *rules.Context, namespace string) namespaceLevel {
 		}
 	}
 	out := namespaceLevel{answer: a, source: "the target namespace"}
-	if policy == nil || a.State != facts.Present {
+	if policy == nil || !a.Known() {
 		return out
 	}
-	out.level, out.version = policy.PodSecurity["enforce"], policy.PodSecurity["enforce-version"]
+	if a.State == facts.Present {
+		out.level, out.version = policy.PodSecurity["enforce"], policy.PodSecurity["enforce-version"]
+	}
 	out.visible = out.level != ""
+	if declared, d := ctx.Target.DefaultPodSecurity(); !out.visible && d.State == facts.Present {
+		return namespaceLevel{level: declared, source: "the declared cluster-wide default", answer: d, visible: true}
+	}
 	return out
+}
+
+func exemption(ctx *rules.Context, w *graph.Workload) (facts.Answer, string) {
+	subjects := []string{"namespace/" + w.Object.Key.Namespace}
+	if class := input.String(w.Spec, "runtimeClassName"); class != "" {
+		subjects = append(subjects, "runtimeClass/"+class)
+	}
+	for _, s := range subjects {
+		if a := ctx.Target.PodSecurityExemption(s); a.State == facts.Present {
+			return a, s
+		}
+	}
+	return facts.Answer{State: facts.Absent}, ""
 }
 
 func policyMinors(ctx *rules.Context, policy namespaceLevel) (oldest, newest int) {
@@ -180,7 +228,7 @@ func podSecurity(ctx *rules.Context) []rules.Result {
 		}
 		r.Requirement = requirement
 		r.Paths = ctx.Graph.Paths(w.Object, requirement)
-		out = append(out, r.With(policy.answer).Limit("Static advisory only; exemptions and other admission controllers are not visible."))
+		out = append(out, r.With(policy.answer).Limit("Computed from the Pod Security Standards; other admission controllers are not part of this check."))
 	}
 	return out
 }
@@ -197,9 +245,27 @@ func visibleLevel(ctx *rules.Context, w *graph.Workload, policy namespaceLevel) 
 	case len(found) == 0:
 		return rules.Pass(w.Object, w.Field, "The pod template fits the %q level enforced by %s.", policy.level, policy.source)
 	}
-	r := rules.Fail(rules.Warning, w.Object, w.Field, "Pods from this template would violate the %q level enforced by %s: %s.", policy.level, policy.source, strings.Join(found, ", "))
+	if a, subject := exemption(ctx, w); a.State == facts.Present {
+		return rules.Pass(w.Object, w.Field, "The pod template violates the %q level enforced by %s, and the declared exemption %s covers it.", policy.level, policy.source, subject).With(a)
+	}
+	violated := strings.Join(found, ", ")
+	complete := ctx.Target.PodSecurityExemption("none")
+	users := ctx.Target.ExemptUsers()
+	bare := w.Object.Key.Kind == "Pod" && users.State == facts.Present
+	var r rules.Result
+	if complete.State == facts.Present && !bare {
+		r = rules.Fail(rules.Blocker, w.Object, w.Field, "Pods from this template would be rejected: they violate the %q level enforced by %s, and no exemption covers them: %s.", policy.level, policy.source, violated).With(complete)
+	} else {
+		reason := "exemptions are not visible through the API"
+		if bare {
+			reason = "an exemption for some users is declared, and the user that creates the Pod is not known"
+		}
+		r = rules.Unknown(rules.Blocker, w.Object, w.Field, "Potential blocker: Pods from this template violate the %q level enforced by %s, and are rejected unless an exemption covers them; %s. Violations: %s.", policy.level, policy.source, reason, violated).With(users)
+		r.Confidence = contract.ConfidenceMedium
+		r.Missing = append(r.Missing, "podSecurityExemption: not declared")
+	}
 	r.Conditions = found
-	r.Remediation = "Change the listed settings, or agree on a different namespace level with the target operator."
+	r.Remediation = "Change the listed settings, agree on a different namespace level with the target operator, or declare which exemptions exist."
 	return r
 }
 

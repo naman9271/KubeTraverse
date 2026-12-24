@@ -10,6 +10,8 @@ A rule returns `pass`, `fail` or `unknown` for each check. It returns `pass` or 
 | [KT-ADM-002](#kt-adm-002-api-server-accepted-the-object-in-a-dry-run) | admission | API server accepted the object in a dry run |
 | [KT-ADM-003](#kt-adm-003-object-is-changed-by-the-api-server-during-admission) | admission | Object is changed by the API server during admission |
 | [KT-ADM-004](#kt-adm-004-containers-state-the-resources-that-a-quota-requires) | admission | Containers state the resources that a quota requires |
+| [KT-ADM-005](#kt-adm-005-pod-template-fits-the-warn-and-audit-levels) | admission | Pod template fits the warn and audit levels |
+| [KT-ADM-006](#kt-adm-006-admission-webhooks-and-policies-that-apply-to-the-object) | admission | Admission webhooks and policies that apply to the object |
 | [KT-API-001](#kt-api-001-exact-workload-api-is-served-by-the-target) | api | Exact workload API is served by the target |
 | [KT-API-002](#kt-api-002-required-custom-kind-is-available-on-the-target) | api | Required custom kind is available on the target |
 | [KT-API-003](#kt-api-003-api-version-lifecycle-on-the-target-release) | api | API version lifecycle on the target release |
@@ -17,17 +19,26 @@ A rule returns `pass`, `fail` or `unknown` for each check. It returns `pass` or 
 | [KT-COMP-002](#kt-comp-002-required-operating-system-and-architecture-are-available) | compute | Required operating system and architecture are available |
 | [KT-COMP-003](#kt-comp-003-extended-device-resources-are-available) | compute | Extended device resources are available |
 | [KT-COMP-004](#kt-comp-004-topology-keys-exist-on-the-target-nodes) | compute | Topology keys exist on the target nodes |
+| [KT-COMP-005](#kt-comp-005-required-node-labels-exist-on-the-target) | compute | Required node labels exist on the target |
+| [KT-COMP-006](#kt-comp-006-workload-tolerates-the-taints-of-suitable-nodes) | compute | Workload tolerates the taints of suitable nodes |
+| [KT-COMP-007](#kt-comp-007-pod-requests-fit-on-a-suitable-node) | compute | Pod requests fit on a suitable node |
+| [KT-COMP-008](#kt-comp-008-metrics-api-behind-an-autoscaler-is-served) | compute | Metrics API behind an autoscaler is served |
 | [KT-EVID-001](#kt-evid-001-evidence-is-complete-and-fresh-enough-for-this-input) | evidence | Evidence is complete and fresh enough for this input |
 | [KT-EVID-002](#kt-evid-002-observed-and-declared-evidence-agree) | evidence | Observed and declared evidence agree |
+| [KT-EVID-003](#kt-evid-003-imported-runtime-test) | evidence | Imported runtime test |
 | [KT-GRAPH-001](#kt-graph-001-referenced-objects-are-accounted-for) | dependency | Referenced objects are accounted for |
 | [KT-ID-001](#kt-id-001-cloud-workload-identity-dependency) | identity | Cloud workload identity dependency |
 | [KT-ID-002](#kt-id-002-referenced-serviceaccount-is-accounted-for) | identity | Referenced ServiceAccount is accounted for |
+| [KT-ID-003](#kt-id-003-external-secret-store-of-a-cloud-provider) | identity | External secret store of a cloud provider |
+| [KT-IMG-001](#kt-img-001-images-can-be-pulled-for-the-platform-of-the-target) | images | Images can be pulled for the platform of the target |
 | [KT-NET-001](#kt-net-001-named-ingressclass-exists-on-the-target) | networking | Named IngressClass exists on the target |
 | [KT-NET-002](#kt-net-002-provider-specific-service-and-ingress-annotations) | networking | Provider-specific Service and Ingress annotations |
 | [KT-NET-003](#kt-net-003-loadbalancer-services-have-an-implementation) | networking | LoadBalancer Services have an implementation |
 | [KT-NET-004](#kt-net-004-ingress-without-a-class-has-a-defined-default) | networking | Ingress without a class has a defined default |
 | [KT-NET-005](#kt-net-005-gateway-api-class-and-parent-are-available) | networking | Gateway API class and parent are available |
 | [KT-NET-006](#kt-net-006-route-backends-resolve-to-a-service) | networking | Route backends resolve to a Service |
+| [KT-OPS-001](#kt-ops-001-controller-behind-a-dependency-is-running) | controllers | Controller behind a dependency is running |
+| [KT-OPS-002](#kt-ops-002-networkpolicies-are-enforced) | controllers | NetworkPolicies are enforced |
 | [KT-STOR-001](#kt-stor-001-named-storageclass-exists-on-the-target) | storage | Named StorageClass exists on the target |
 | [KT-STOR-002](#kt-stor-002-omitted-or-empty-storageclass-has-a-defined-meaning-on-the-target) | storage | Omitted or empty StorageClass has a defined meaning on the target |
 | [KT-STOR-003](#kt-stor-003-provisioner-differs-between-source-and-target) | storage | Provisioner differs between source and target |
@@ -35,22 +46,26 @@ A rule returns `pass`, `fail` or `unknown` for each check. It returns `pass` or 
 | [KT-STOR-005](#kt-stor-005-statefulset-claim-templates-can-be-satisfied-as-written) | storage | StatefulSet claim templates can be satisfied as written |
 | [KT-STOR-006](#kt-stor-006-volume-snapshot-dependencies-are-available) | storage | Volume snapshot dependencies are available |
 | [KT-STOR-007](#kt-stor-007-node-local-storage-dependency) | storage | Node-local storage dependency |
+| [KT-STOR-008](#kt-stor-008-storage-driver-is-installed-on-the-target) | storage | Storage driver is installed on the target |
+| [KT-STOR-009](#kt-stor-009-volume-topology-matches-the-target-nodes) | storage | Volume topology matches the target nodes |
 
 ## KT-ADM-001: Pod template fits the namespace Pod Security level
 
-Category `admission`, version 1, priority P0.
+Category `admission`, version 2, priority P0.
 
 A Deployment is accepted while its Pods are rejected when the namespace enforces a stricter Pod Security level.
 
 - **Applies to:** Pod, Deployment, StatefulSet, DaemonSet, ReplicaSet, ReplicationController, Job and CronJob templates.
 - **Fields:** `pod template spec`
-- **Evidence:** The enforce and enforce-version labels of the namespace, from the bundle or the target profile, and the Pod Security Standards.
-- **Result:** Fails with a warning when the template violates the enforced level. Passes when it fits, or when it satisfies every version of the restricted level. Unknown when no enforced level is visible, or when the policy version is unknown and changes the result.
+- **Evidence:** The enforce and enforce-version labels of the namespace, from the bundle or the target profile, declarations about exemptions and the cluster-wide default, and the Pod Security Standards.
+- **Result:** Fails with a blocker when the template violates the enforced level and a declaration states that no other exemption exists. Unknown with blocker severity, a potential blocker, when the template violates the enforced level and exemptions are unknown, because the API does not show them. Passes when the template fits, when it satisfies every version of the restricted level, or when a declared exemption covers its namespace or RuntimeClass. A declared cluster-wide default applies to a namespace without a level, and to one that does not exist yet. Unknown when no enforced level is visible, or when the policy version is unknown and changes the result.
 - **What to do:** Adjust the security context, or agree on a namespace level with the target operator.
 
 Limitations:
 
-- This is a static advisory. Exemptions, cluster-wide defaults, other admission controllers and OpenShift SCCs are not visible to it.
+- Exemptions and the cluster-wide default live in a file on the control plane, so they are known only from declarations.
+- Exempt users matter for the user that creates the Pod, which is a controller for every workload except a bare Pod.
+- Other admission controllers and OpenShift SCCs are not evaluated.
 
 References:
 
@@ -113,10 +128,54 @@ Limitations:
 
 - A LimitRange can add defaults that satisfy the quota; LimitRanges are not collected.
 - Remaining quota is not evaluated.
+- A supplied quota that replaces one on the target is evaluated in addition to it.
 
 References:
 
 - <https://kubernetes.io/docs/concepts/policy/resource-quotas/>
+
+## KT-ADM-005: Pod template fits the warn and audit levels
+
+Category `admission`, version 1, priority P1.
+
+A namespace that warns or audits today is often about to enforce the same level.
+
+- **Applies to:** Pod templates in namespaces with a warn or audit label.
+- **Fields:** `pod template metadata`
+- **Evidence:** The warn and audit labels of the namespace and the Pod Security Standards.
+- **Result:** Fails with a warning when the template violates the warn level, and with information severity when it violates only the audit level. Neither rejects a Pod. Passes when it fits both. Unknown when a policy version that is not known changes the result, or when a level is not recognised.
+- **What to do:** Adjust the security context before the level is enforced.
+
+Limitations:
+
+- Exemptions are not visible.
+
+References:
+
+- <https://kubernetes.io/docs/concepts/security/pod-security-standards/>
+
+## KT-ADM-006: Admission webhooks and policies that apply to the object
+
+Category `admission`, version 1, priority P1.
+
+Validating and mutating webhooks and admission policies on the target can reject an object that is valid everywhere else, and a webhook without a running backend rejects everything that it matches.
+
+- **Applies to:** Every object, and the Pods that workloads create.
+- **Fields:** `/`, `pod template`
+- **Evidence:** Rules, selectors and failure policies of webhook configurations and bound ValidatingAdmissionPolicies, the state of webhook backends when controllers were collected, and dry-run results.
+- **Result:** Fails with a blocker when a webhook with failurePolicy Fail certainly matches and its Service had no ready endpoint. Unknown with a warning when a webhook or policy matches or may match, because its decision cannot be computed offline. It may match when it names another served version of the kind, or a label that only the controller of the Pods adds. Passes when no collected configuration matches, or when a dry run of the same content was accepted. Unknown once, with information severity, when the configurations were not collected.
+- **What to do:** Run kubetraverse validate against a disposable namespace, or check the policy with its owner.
+
+Limitations:
+
+- Expressions and webhook code are not evaluated.
+- Webhooks that are part of the supplied manifests, MutatingAdmissionPolicies and compiled-in admission plugins are not considered.
+- A dry run covers the object, not the Pods that its controller creates later.
+
+References:
+
+- <https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/>
+- <https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/>
 
 ## KT-API-001: Exact workload API is served by the target
 
@@ -140,14 +199,14 @@ References:
 
 ## KT-API-002: Required custom kind is available on the target
 
-Category `api`, version 1, priority P0.
+Category `api`, version 2, priority P0.
 
 Custom resources need their CustomResourceDefinition, and usually a controller, before they mean anything.
 
 - **Applies to:** Every object whose API group is not built into Kubernetes.
 - **Fields:** `/apiVersion`, `/kind`
 - **Evidence:** API discovery plus CustomResourceDefinition objects in the supplied manifests.
-- **Result:** Passes when the target serves the kind. Fails with a blocker when complete discovery lacks the kind and the bundle does not supply it. Unknown with information severity when the bundle supplies the definition, because it is planned rather than observed. Unknown with warning severity when discovery is incomplete.
+- **Result:** Passes when the target serves the kind. Fails with a blocker when complete discovery lacks the kind and the bundle does not supply it, and when a supplied definition stops serving a version that the target serves now. Unknown with information severity when the bundle supplies the definition, because it is planned rather than observed. Unknown with warning severity when discovery is incomplete.
 - **What to do:** Install a compatible version of the operator or definition on the target before deploying the custom resource.
 
 Limitations:
@@ -180,19 +239,20 @@ References:
 
 ## KT-COMP-001: Named RuntimeClass exists on the target
 
-Category `compute`, version 1, priority P1.
+Category `compute`, version 2, priority P1.
 
 Pods that name a missing RuntimeClass are rejected at creation.
 
 - **Applies to:** Pod templates that set runtimeClassName.
 - **Fields:** `spec/runtimeClassName`
 - **Evidence:** Complete RuntimeClass inventory of the target.
-- **Result:** Passes when the class exists. Fails with a blocker when the class is confirmed absent. Unknown when the inventory is incomplete or the class is only planned.
+- **Result:** Passes when the class exists. Fails with a blocker when the class is confirmed absent. Unknown when the inventory is incomplete or the class is only planned. Fails with a warning when a planned class limits its Pods to nodes that do not exist.
 - **What to do:** Install the runtime and its class, or remove the requirement.
 
 Limitations:
 
 - The handler has to be configured on the nodes, which is not checked.
+- The scheduling constraints and overhead of an installed class are not collected.
 
 References:
 
@@ -213,7 +273,7 @@ A workload pinned to one architecture stays Pending where no such node exists.
 Limitations:
 
 - Image architecture is not inspected.
-- Affinity terms that also select on other node labels are judged by platform only.
+- Other node labels in the same affinity term are judged separately by KT-COMP-005.
 
 References:
 
@@ -221,14 +281,14 @@ References:
 
 ## KT-COMP-003: Extended device resources are available
 
-Category `compute`, version 1, priority P2.
+Category `compute`, version 2, priority P2.
 
 GPU and other device resources exist only where a device plugin advertises them.
 
-- **Applies to:** Containers that request a non-zero amount of a resource with a domain prefix.
+- **Applies to:** Containers that request a non-zero amount of a resource with a domain prefix, or huge pages.
 - **Fields:** `containers/*/resources/limits`, `containers/*/resources/requests`
 - **Evidence:** The optional aggregated set of extended resource names, or a declaration.
-- **Result:** Passes when a node advertises the resource or it is declared available. Fails with a warning when complete evidence does not contain the resource. Unknown without hardware or plugin evidence, when a supplied DeviceClass provides the resource, or when a target from Kubernetes 1.36 serves DeviceClasses, because they can provide it and are not collected.
+- **Result:** Passes when a node advertises the resource or it is declared available. Fails with a warning when complete evidence does not contain the resource. Unknown without hardware or plugin evidence, when a supplied DeviceClass provides the resource, or when a target from Kubernetes 1.36 serves DeviceClasses, because they can provide it and are not collected. Huge pages are always unknown unless declared.
 - **What to do:** Install the device plugin and matching nodes, or change the request.
 
 Limitations:
@@ -259,6 +319,89 @@ References:
 
 - <https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/>
 
+## KT-COMP-005: Required node labels exist on the target
+
+Category `compute`, version 2, priority P1.
+
+A workload that selects a node pool, zone or instance type of the original platform stays Pending where no node has that label.
+
+- **Applies to:** Pod templates with a nodeSelector or required node affinity on labels other than operating system and architecture, on node fields, or with nodeName.
+- **Fields:** `spec/nodeSelector`, `spec/affinity/nodeAffinity`, `spec/nodeName`
+- **Evidence:** The optional node groups with platform, zone and region, and the count of values for well-known topology labels.
+- **Result:** Passes when an observed node group, or the counted labels and platforms, prove that one alternative can be met. Fails with a warning when no observed node group can meet any alternative. Unknown with a warning for labels outside the collected set, node names, and combinations that are not known to occur on one node.
+- **What to do:** Label matching nodes on the target, or change the constraint for the target.
+
+Limitations:
+
+- Only platform, zone and region values are collected, so a node pool name is never confirmed.
+- Nodes that an autoscaler could add are not considered.
+- Preferred node affinity is ignored.
+
+References:
+
+- <https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/>
+
+## KT-COMP-006: Workload tolerates the taints of suitable nodes
+
+Category `compute`, version 1, priority P1.
+
+Pods stay Pending when every node that fits them has a taint that they do not tolerate.
+
+- **Applies to:** Pod templates without nodeName, when node groups were collected.
+- **Fields:** `spec/tolerations`
+- **Evidence:** The optional node groups with their NoSchedule and NoExecute taints.
+- **Result:** Passes when an observed node group fits the node constraints and all of its taints are tolerated. Fails with a warning when no observed node group fits, or when every one that fits has a taint that is not tolerated. Unknown when the inventory is incomplete, or when a fitting group depends on a label that is not collected.
+- **What to do:** Add a toleration, or provide nodes without the taint.
+
+Limitations:
+
+- Taints that Kubernetes sets for node conditions are ignored.
+- Nodes that an autoscaler could add are not considered.
+
+References:
+
+- <https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/>
+
+## KT-COMP-007: Pod requests fit on a suitable node
+
+Category `compute`, version 1, priority P1.
+
+A Pod that asks for more CPU or memory than the largest node offers is never scheduled.
+
+- **Applies to:** Pod templates that state CPU or memory requests or limits, when node groups were collected.
+- **Fields:** `containers/*/resources`
+- **Evidence:** Allocatable CPU and memory of the optional node groups.
+- **Result:** Passes when one Pod fits on an empty observed node that meets the node constraints and tolerated taints. Fails with a warning when it fits on none. Unknown when the inventory is incomplete, a quantity cannot be read, or the only fitting group depends on a label that is not collected.
+- **What to do:** Lower the requests, or provide larger nodes.
+
+Limitations:
+
+- Free capacity, replicas and DaemonSet overhead are not considered.
+
+References:
+
+- <https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/>
+
+## KT-COMP-008: Metrics API behind an autoscaler is served
+
+Category `compute`, version 1, priority P1.
+
+A HorizontalPodAutoscaler is accepted everywhere, and does nothing where its metrics API is missing.
+
+- **Applies to:** Metrics of HorizontalPodAutoscalers.
+- **Fields:** `/spec/metrics/*`, `/spec/targetCPUUtilizationPercentage`
+- **Evidence:** API discovery of metrics.k8s.io, custom.metrics.k8s.io and external.metrics.k8s.io.
+- **Result:** Passes when the API group is served. Fails with a warning when discovery is complete and the group is absent. Unknown when discovery is incomplete, when the server behind a registered group did not answer, or when the supplied manifests register it.
+- **What to do:** Install a metrics server or the matching adapter on the target.
+
+Limitations:
+
+- Whether one specific custom or external metric exists is not checked.
+
+References:
+
+- <https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/>
+
 ## KT-EVID-001: Evidence is complete and fresh enough for this input
 
 Category `evidence`, version 1, priority P0.
@@ -274,7 +417,7 @@ A result is only as good as the evidence behind it, and gaps are easy to mistake
 Limitations:
 
 - Fresh evidence can still be out of date a moment later.
-- Resource quotas are judged only when their collection was asked for.
+- Resource quotas, nodes and controllers are judged only when their collection was asked for or a manifest depends on them.
 
 References:
 
@@ -296,16 +439,33 @@ Limitations:
 
 - Neither side is preferred automatically.
 
+## KT-EVID-003: Imported runtime test
+
+Category `evidence`, version 1, priority P2.
+
+A test that ran in another environment says more than a static check, but only for the content and the place that it covered.
+
+- **Applies to:** Workload results in the files given with --evidence.
+- **Fields:** `/`
+- **Evidence:** The imported result with its producer, scope, time and digests.
+- **Result:** Passes when the test passed for exactly this object content. Fails with a warning when it failed. Unknown with information severity when the test was inconclusive, covered other content, is older than the maximum evidence age, or named a different version of the target profile.
+- **What to do:** Read the output of the external test, correct the workload or the environment, and run it again.
+
+Limitations:
+
+- The result is reported as its producer recorded it. KubeTraverse did not run or repeat the test.
+- A test in another environment does not prove that the workload runs on the target.
+
 ## KT-GRAPH-001: Referenced objects are accounted for
 
-Category `dependency`, version 1, priority P0.
+Category `dependency`, version 2, priority P0.
 
-Workloads wait or fail when a claim, ConfigMap or Secret that they reference is not deployed with them.
+Workloads wait or fail when a claim, ConfigMap, Secret or PriorityClass that they reference is not deployed with them.
 
-- **Applies to:** References to PersistentVolumeClaims, ConfigMaps, Secrets, governing Services, scale targets, and the source claims of clones and snapshots.
+- **Applies to:** References to PersistentVolumeClaims, ConfigMaps, Secrets, PriorityClasses, VolumeAttributesClasses, DeviceClasses, resource claims, governing Services, scale targets, external secret stores, and the source claims of clones and snapshots. Also the namespace of every object, when the snapshot shows that it does not exist.
 - **Fields:** `the referencing field`
-- **Evidence:** The supplied manifests and operator declarations of existing objects.
-- **Result:** Passes when the object is in the bundle or declared present, and for the kube-root-ca.crt ConfigMap that Kubernetes 1.20 and later publishes in every namespace. Fails with a blocker when it is declared missing. Unknown when it is only absent from the bundle; optional references are reported with information severity.
+- **Evidence:** The supplied manifests, the PriorityClass inventory and namespace policies of the target, and operator declarations of existing objects.
+- **Result:** Passes when the object is in the bundle or declared present, and for the kube-root-ca.crt ConfigMap that Kubernetes 1.20 and later publishes in every namespace and the two system PriorityClasses. Also passes when an observed PriorityClass exists. Fails with a blocker when the object is declared missing, and when a PriorityClass is not in the complete inventory of the target. The severity is a warning for a missing governing Service or image pull Secret, because the Pods can still start, and for a namespace that does not exist yet, because deployment tools can create it. Unknown when it is only absent from the bundle; optional references, and Secrets that a supplied ExternalSecret, SealedSecret or Certificate creates, are reported with information severity.
 - **What to do:** Include the object in the assessed input, or declare that it exists on the target.
 
 Limitations:
@@ -360,6 +520,49 @@ Limitations:
 References:
 
 - <https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/>
+
+## KT-ID-003: External secret store of a cloud provider
+
+Category `identity`, version 1, priority P1.
+
+A SecretStore that reads from the secret manager of one cloud needs credentials for that cloud on every other platform.
+
+- **Applies to:** SecretStore and ClusterSecretStore objects of External Secrets, and SecretProviderClass objects of the Secrets Store CSI driver.
+- **Fields:** `/spec/provider`
+- **Evidence:** The provider name in the manifest, and operator declarations about identity integrations of the target.
+- **Result:** Passes when the provider is declared as an available identity integration, and for providers that are not tied to one cloud. Fails with a blocker when it is declared unavailable. Unknown in every other case.
+- **What to do:** Give the target credentials for the store, or point the store to a secret manager that the target can reach.
+
+Limitations:
+
+- Only the provider name is read. Addresses, roles and keys are discarded.
+- The secret manager is never contacted.
+
+References:
+
+- <https://external-secrets.io/latest/introduction/stability-support/>
+- <https://secrets-store-csi-driver.sigs.k8s.io/>
+
+## KT-IMG-001: Images can be pulled for the platform of the target
+
+Category `images`, version 1, priority P2.
+
+Images in the private registry of a cloud account, or in a registry inside the old cluster, are often out of reach after a move.
+
+- **Applies to:** Containers with an image from a private cloud registry or a cluster-local registry, and every image with an imported registry check.
+- **Fields:** `spec.containers[*].image`, `spec.initContainers[*].image`, `spec.ephemeralContainers[*].image`
+- **Evidence:** The image reference, imported registry checks, observed node platforms and declarations about registries.
+- **Result:** Passes when an imported check found the image for a platform of the target, or the registry is declared reachable. Fails with a blocker when the registry is declared unreachable, and with a warning when a check found no image or no matching platform. Unknown with a warning for private and cluster-local registries without evidence, and when a check was refused.
+- **What to do:** Copy the image to a registry that the target can reach, or provide pull credentials and declare the registry.
+
+Limitations:
+
+- No registry is contacted during an assessment.
+- An imported check describes the machine that ran it. The nodes of the target can have other network rules and credentials.
+
+References:
+
+- <https://kubernetes.io/docs/concepts/containers/images/>
 
 ## KT-NET-001: Named IngressClass exists on the target
 
@@ -485,6 +688,48 @@ References:
 
 - <https://kubernetes.io/docs/concepts/services-networking/ingress/#the-ingress-resource>
 
+## KT-OPS-001: Controller behind a dependency is running
+
+Category `controllers`, version 1, priority P1.
+
+An installed CRD, IngressClass or StorageClass proves only that a name exists. Nothing happens to the object when the controller behind it is missing or down.
+
+- **Applies to:** Custom resources, VolumeSnapshots, Ingress and Gateway classes, and StorageClasses that the manifests use, by name or as the default of the target.
+- **Fields:** `/apiVersion`, `/spec/ingressClassName`, `/spec/gatewayClassName`, `spec/storageClassName`
+- **Evidence:** The optional list of recognised controller images with their desired and ready replicas, and declarations about controllers.
+- **Result:** Passes when a recognised controller had a ready replica or is declared available. Fails with a warning when it was found without a ready replica, and with a blocker when it is declared unavailable. Unknown with a warning when the controller is not recognised or was not found, because managed platforms can run it outside the cluster. Unknown with information severity when the manifests install it. Unknown once, with information severity, when controllers were not collected.
+- **What to do:** Install or repair the controller, or declare it when it runs outside the cluster.
+
+Limitations:
+
+- Only well-known images are recognised. Names of other workloads are never recorded.
+- A ready replica does not prove that the controller can do its work.
+
+References:
+
+- <https://kubernetes.io/docs/concepts/extend-kubernetes/operator/>
+
+## KT-OPS-002: NetworkPolicies are enforced
+
+Category `controllers`, version 1, priority P1.
+
+Every cluster accepts NetworkPolicies, and a cluster without a network plugin that supports them ignores them silently.
+
+- **Applies to:** NetworkPolicy objects.
+- **Fields:** `/spec`
+- **Evidence:** Recognised network plugins with a ready replica, and declarations about NetworkPolicy support.
+- **Result:** Passes when a recognised plugin with NetworkPolicy support is ready, or support is declared. Fails with a warning when support is declared unavailable. Unknown with a warning otherwise.
+- **What to do:** Confirm the network plugin with the target operator and record it as a declaration.
+
+Limitations:
+
+- Some platforms enforce policies in a component that cannot be recognised, such as K3s and recent kind versions.
+- The effect of a policy is not tested.
+
+References:
+
+- <https://kubernetes.io/docs/concepts/services-networking/network-policies/#prerequisites>
+
 ## KT-STOR-001: Named StorageClass exists on the target
 
 Category `storage`, version 1, priority P0.
@@ -509,14 +754,14 @@ References:
 
 ## KT-STOR-002: Omitted or empty StorageClass has a defined meaning on the target
 
-Category `storage`, version 1, priority P0.
+Category `storage`, version 2, priority P0.
 
 An omitted class uses the target's default, while an explicitly empty class turns dynamic provisioning off. The two are often confused.
 
 - **Applies to:** Claims and claim templates that omit storageClassName or set it to an empty string.
 - **Fields:** `/spec/storageClassName`
 - **Evidence:** StorageClass inventory including default annotations.
-- **Result:** Passes when exactly one default class exists. Fails with a warning when a complete inventory has no default. Unknown when several defaults exist, when the default is only planned or the manifests switch it off, when the inventory is incomplete, or when an explicitly empty class depends on a pre-created volume.
+- **Result:** Passes when exactly one default class exists. Fails with a warning when a complete inventory has no default. Unknown when several defaults exist, when a declaration contradicts the default, when the default is only planned or the manifests switch it off, when the inventory is incomplete, or when an explicitly empty class depends on a pre-created volume.
 - **What to do:** Name the intended class explicitly so the result does not depend on cluster defaults.
 
 Limitations:
@@ -549,14 +794,14 @@ References:
 
 ## KT-STOR-004: Requested access and volume modes are supported
 
-Category `storage`, version 1, priority P1.
+Category `storage`, version 2, priority P1.
 
 Access modes such as ReadWriteMany depend on the driver, and the StorageClass API does not say what a driver supports.
 
 - **Applies to:** Claims and claim templates that request access modes from a class.
 - **Fields:** `/spec/accessModes`, `/spec/volumeMode`
 - **Evidence:** An operator declaration of supported access and volume modes for the class.
-- **Result:** Passes when a declaration includes every requested mode. Fails with a blocker only when the declaration excludes a requested mode. Unknown when no authoritative statement exists.
+- **Result:** Passes when a declaration includes every requested mode. Fails with a blocker only when the declaration excludes a requested mode. Unknown when no authoritative statement exists, or when the claim names a PersistentVolume, which then decides.
 - **What to do:** Confirm support in the driver documentation and record it as a declaration.
 
 Limitations:
@@ -626,3 +871,49 @@ Limitations:
 References:
 
 - <https://kubernetes.io/docs/concepts/storage/volumes/#hostpath>
+
+## KT-STOR-008: Storage driver is installed on the target
+
+Category `storage`, version 1, priority P0.
+
+A volume or class that names the driver of another platform is accepted by the API server, and then the claim stays Pending or the Pod never starts.
+
+- **Applies to:** StorageClasses, VolumeSnapshotClasses, VolumeSnapshotContents, VolumeAttributesClasses, PersistentVolumes and mounted Pod volumes that need a CSI driver or an in-tree volume type, and claims whose class on the target uses a cloud driver.
+- **Fields:** `/provisioner`, `/driver`, `/driverName`, `/spec/driver`, `/spec/csi/driver`, `volumes/*/csi/driver`, `in-tree volume sources`, `/spec/storageClassName`
+- **Evidence:** Complete CSIDriver inventory and server version of the target, the optional controller states, CSIDriver objects in the bundle, and operator declarations.
+- **Result:** Passes when the driver is registered on the target, or declared present where that contradicts nothing. Also passes when the controller of a provisioner that does not register itself had a ready replica or is declared. Fails with a blocker when a driver that is known to register itself is confirmed absent, or when the target version no longer supports the in-tree volume type; the severity is a warning for a supplied class that no claim in the bundle needs for provisioning. Unknown when the inventory is incomplete, when the driver is only planned in the bundle, when an older target can still use a built-in plugin, when a claim may bind to a supplied volume instead, or when the driver is not known to register itself.
+- **What to do:** Use a storage class or volume that a driver on the target can serve, or install the driver where the target platform supports it.
+
+Limitations:
+
+- A registered driver can still be unhealthy or lack cloud permissions.
+- The disk or share behind a PersistentVolume is not looked up.
+- Volumes that no container mounts are ignored, because the kubelet does not set them up.
+- NFS, iSCSI, Fibre Channel and FlexVolume depend on nodes and networks that are not inspected.
+
+References:
+
+- <https://kubernetes.io/docs/concepts/storage/volumes/#csi>
+- <https://kubernetes.io/docs/reference/storage/volume-types/#removed-volume-types>
+
+## KT-STOR-009: Volume topology matches the target nodes
+
+Category `storage`, version 1, priority P1.
+
+A volume that belongs to one zone can be attached only in that zone, so its Pods stay Pending on a cluster without nodes there.
+
+- **Applies to:** PersistentVolumes with node affinity or zone labels, and workloads whose volumes or StorageClasses are limited to zones.
+- **Fields:** `/spec/nodeAffinity`, `/metadata/labels/topology.kubernetes.io~1zone`, `spec/volumes`
+- **Evidence:** The optional node groups with their zones, and the zones that a StorageClass allows.
+- **Result:** Passes when an observed node group satisfies the volume, and for a workload also its node constraints. Fails with a blocker when no observed node can attach a supplied volume, and with a warning when zones of the workload and its storage do not overlap. Unknown when node groups were not collected completely or the constraint uses other labels.
+- **What to do:** Restore the data into volumes that the target provisions, and align the zones.
+
+Limitations:
+
+- PersistentVolumes that already exist on the target are not collected.
+- Nodes that an autoscaler could add are not considered.
+
+References:
+
+- <https://kubernetes.io/docs/concepts/storage/persistent-volumes/#node-affinity>
+- <https://kubernetes.io/docs/concepts/storage/storage-classes/#allowed-topologies>

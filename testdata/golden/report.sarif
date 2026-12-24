@@ -18,12 +18,12 @@
                 "text": "A Deployment is accepted while its Pods are rejected when the namespace enforces a stricter Pod Security level."
               },
               "help": {
-                "text": "Fails with a warning when the template violates the enforced level. Passes when it fits, or when it satisfies every version of the restricted level. Unknown when no enforced level is visible, or when the policy version is unknown and changes the result. Adjust the security context, or agree on a namespace level with the target operator."
+                "text": "Fails with a blocker when the template violates the enforced level and a declaration states that no other exemption exists. Unknown with blocker severity, a potential blocker, when the template violates the enforced level and exemptions are unknown, because the API does not show them. Passes when the template fits, when it satisfies every version of the restricted level, or when a declared exemption covers its namespace or RuntimeClass. A declared cluster-wide default applies to a namespace without a level, and to one that does not exist yet. Unknown when no enforced level is visible, or when the policy version is unknown and changes the result. Adjust the security context, or agree on a namespace level with the target operator."
               },
               "helpUri": "https://kubernetes.io/docs/concepts/security/pod-security-standards/",
               "properties": {
                 "category": "admission",
-                "ruleVersion": "1",
+                "ruleVersion": "2",
                 "tags": [
                   "kubernetes",
                   "portability",
@@ -101,6 +101,52 @@
               }
             },
             {
+              "id": "KT-ADM-005",
+              "name": "KTADM005",
+              "shortDescription": {
+                "text": "Pod template fits the warn and audit levels"
+              },
+              "fullDescription": {
+                "text": "A namespace that warns or audits today is often about to enforce the same level."
+              },
+              "help": {
+                "text": "Fails with a warning when the template violates the warn level, and with information severity when it violates only the audit level. Neither rejects a Pod. Passes when it fits both. Unknown when a policy version that is not known changes the result, or when a level is not recognised. Adjust the security context before the level is enforced."
+              },
+              "helpUri": "https://kubernetes.io/docs/concepts/security/pod-security-standards/",
+              "properties": {
+                "category": "admission",
+                "ruleVersion": "1",
+                "tags": [
+                  "kubernetes",
+                  "portability",
+                  "admission"
+                ]
+              }
+            },
+            {
+              "id": "KT-ADM-006",
+              "name": "KTADM006",
+              "shortDescription": {
+                "text": "Admission webhooks and policies that apply to the object"
+              },
+              "fullDescription": {
+                "text": "Validating and mutating webhooks and admission policies on the target can reject an object that is valid everywhere else, and a webhook without a running backend rejects everything that it matches."
+              },
+              "help": {
+                "text": "Fails with a blocker when a webhook with failurePolicy Fail certainly matches and its Service had no ready endpoint. Unknown with a warning when a webhook or policy matches or may match, because its decision cannot be computed offline. It may match when it names another served version of the kind, or a label that only the controller of the Pods adds. Passes when no collected configuration matches, or when a dry run of the same content was accepted. Unknown once, with information severity, when the configurations were not collected. Run kubetraverse validate against a disposable namespace, or check the policy with its owner."
+              },
+              "helpUri": "https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/",
+              "properties": {
+                "category": "admission",
+                "ruleVersion": "1",
+                "tags": [
+                  "kubernetes",
+                  "portability",
+                  "admission"
+                ]
+              }
+            },
+            {
               "id": "KT-API-001",
               "name": "KTAPI001",
               "shortDescription": {
@@ -133,12 +179,12 @@
                 "text": "Custom resources need their CustomResourceDefinition, and usually a controller, before they mean anything."
               },
               "help": {
-                "text": "Passes when the target serves the kind. Fails with a blocker when complete discovery lacks the kind and the bundle does not supply it. Unknown with information severity when the bundle supplies the definition, because it is planned rather than observed. Unknown with warning severity when discovery is incomplete. Install a compatible version of the operator or definition on the target before deploying the custom resource."
+                "text": "Passes when the target serves the kind. Fails with a blocker when complete discovery lacks the kind and the bundle does not supply it, and when a supplied definition stops serving a version that the target serves now. Unknown with information severity when the bundle supplies the definition, because it is planned rather than observed. Unknown with warning severity when discovery is incomplete. Install a compatible version of the operator or definition on the target before deploying the custom resource."
               },
               "helpUri": "https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/",
               "properties": {
                 "category": "api",
-                "ruleVersion": "1",
+                "ruleVersion": "2",
                 "tags": [
                   "kubernetes",
                   "portability",
@@ -179,12 +225,12 @@
                 "text": "Pods that name a missing RuntimeClass are rejected at creation."
               },
               "help": {
-                "text": "Passes when the class exists. Fails with a blocker when the class is confirmed absent. Unknown when the inventory is incomplete or the class is only planned. Install the runtime and its class, or remove the requirement."
+                "text": "Passes when the class exists. Fails with a blocker when the class is confirmed absent. Unknown when the inventory is incomplete or the class is only planned. Fails with a warning when a planned class limits its Pods to nodes that do not exist. Install the runtime and its class, or remove the requirement."
               },
               "helpUri": "https://kubernetes.io/docs/concepts/containers/runtime-class/",
               "properties": {
                 "category": "compute",
-                "ruleVersion": "1",
+                "ruleVersion": "2",
                 "tags": [
                   "kubernetes",
                   "portability",
@@ -225,12 +271,12 @@
                 "text": "GPU and other device resources exist only where a device plugin advertises them."
               },
               "help": {
-                "text": "Passes when a node advertises the resource or it is declared available. Fails with a warning when complete evidence does not contain the resource. Unknown without hardware or plugin evidence, when a supplied DeviceClass provides the resource, or when a target from Kubernetes 1.36 serves DeviceClasses, because they can provide it and are not collected. Install the device plugin and matching nodes, or change the request."
+                "text": "Passes when a node advertises the resource or it is declared available. Fails with a warning when complete evidence does not contain the resource. Unknown without hardware or plugin evidence, when a supplied DeviceClass provides the resource, or when a target from Kubernetes 1.36 serves DeviceClasses, because they can provide it and are not collected. Huge pages are always unknown unless declared. Install the device plugin and matching nodes, or change the request."
               },
               "helpUri": "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/",
               "properties": {
                 "category": "compute",
-                "ruleVersion": "1",
+                "ruleVersion": "2",
                 "tags": [
                   "kubernetes",
                   "portability",
@@ -251,6 +297,98 @@
                 "text": "Passes when at least one node carries the label. Fails with a warning when a hard constraint uses a label that no node carries, and with information severity for a soft constraint. Unknown for labels outside the collected set. Label the nodes, or relax the constraint for the target."
               },
               "helpUri": "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/",
+              "properties": {
+                "category": "compute",
+                "ruleVersion": "1",
+                "tags": [
+                  "kubernetes",
+                  "portability",
+                  "compute"
+                ]
+              }
+            },
+            {
+              "id": "KT-COMP-005",
+              "name": "KTCOMP005",
+              "shortDescription": {
+                "text": "Required node labels exist on the target"
+              },
+              "fullDescription": {
+                "text": "A workload that selects a node pool, zone or instance type of the original platform stays Pending where no node has that label."
+              },
+              "help": {
+                "text": "Passes when an observed node group, or the counted labels and platforms, prove that one alternative can be met. Fails with a warning when no observed node group can meet any alternative. Unknown with a warning for labels outside the collected set, node names, and combinations that are not known to occur on one node. Label matching nodes on the target, or change the constraint for the target."
+              },
+              "helpUri": "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
+              "properties": {
+                "category": "compute",
+                "ruleVersion": "2",
+                "tags": [
+                  "kubernetes",
+                  "portability",
+                  "compute"
+                ]
+              }
+            },
+            {
+              "id": "KT-COMP-006",
+              "name": "KTCOMP006",
+              "shortDescription": {
+                "text": "Workload tolerates the taints of suitable nodes"
+              },
+              "fullDescription": {
+                "text": "Pods stay Pending when every node that fits them has a taint that they do not tolerate."
+              },
+              "help": {
+                "text": "Passes when an observed node group fits the node constraints and all of its taints are tolerated. Fails with a warning when no observed node group fits, or when every one that fits has a taint that is not tolerated. Unknown when the inventory is incomplete, or when a fitting group depends on a label that is not collected. Add a toleration, or provide nodes without the taint."
+              },
+              "helpUri": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+              "properties": {
+                "category": "compute",
+                "ruleVersion": "1",
+                "tags": [
+                  "kubernetes",
+                  "portability",
+                  "compute"
+                ]
+              }
+            },
+            {
+              "id": "KT-COMP-007",
+              "name": "KTCOMP007",
+              "shortDescription": {
+                "text": "Pod requests fit on a suitable node"
+              },
+              "fullDescription": {
+                "text": "A Pod that asks for more CPU or memory than the largest node offers is never scheduled."
+              },
+              "help": {
+                "text": "Passes when one Pod fits on an empty observed node that meets the node constraints and tolerated taints. Fails with a warning when it fits on none. Unknown when the inventory is incomplete, a quantity cannot be read, or the only fitting group depends on a label that is not collected. Lower the requests, or provide larger nodes."
+              },
+              "helpUri": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+              "properties": {
+                "category": "compute",
+                "ruleVersion": "1",
+                "tags": [
+                  "kubernetes",
+                  "portability",
+                  "compute"
+                ]
+              }
+            },
+            {
+              "id": "KT-COMP-008",
+              "name": "KTCOMP008",
+              "shortDescription": {
+                "text": "Metrics API behind an autoscaler is served"
+              },
+              "fullDescription": {
+                "text": "A HorizontalPodAutoscaler is accepted everywhere, and does nothing where its metrics API is missing."
+              },
+              "help": {
+                "text": "Passes when the API group is served. Fails with a warning when discovery is complete and the group is absent. Unknown when discovery is incomplete, when the server behind a registered group did not answer, or when the supplied manifests register it. Install a metrics server or the matching adapter on the target."
+              },
+              "helpUri": "https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/",
               "properties": {
                 "category": "compute",
                 "ruleVersion": "1",
@@ -307,21 +445,43 @@
               }
             },
             {
+              "id": "KT-EVID-003",
+              "name": "KTEVID003",
+              "shortDescription": {
+                "text": "Imported runtime test"
+              },
+              "fullDescription": {
+                "text": "A test that ran in another environment says more than a static check, but only for the content and the place that it covered."
+              },
+              "help": {
+                "text": "Passes when the test passed for exactly this object content. Fails with a warning when it failed. Unknown with information severity when the test was inconclusive, covered other content, is older than the maximum evidence age, or named a different version of the target profile. Read the output of the external test, correct the workload or the environment, and run it again."
+              },
+              "properties": {
+                "category": "evidence",
+                "ruleVersion": "1",
+                "tags": [
+                  "kubernetes",
+                  "portability",
+                  "evidence"
+                ]
+              }
+            },
+            {
               "id": "KT-GRAPH-001",
               "name": "KTGRAPH001",
               "shortDescription": {
                 "text": "Referenced objects are accounted for"
               },
               "fullDescription": {
-                "text": "Workloads wait or fail when a claim, ConfigMap or Secret that they reference is not deployed with them."
+                "text": "Workloads wait or fail when a claim, ConfigMap, Secret or PriorityClass that they reference is not deployed with them."
               },
               "help": {
-                "text": "Passes when the object is in the bundle or declared present, and for the kube-root-ca.crt ConfigMap that Kubernetes 1.20 and later publishes in every namespace. Fails with a blocker when it is declared missing. Unknown when it is only absent from the bundle; optional references are reported with information severity. Include the object in the assessed input, or declare that it exists on the target."
+                "text": "Passes when the object is in the bundle or declared present, and for the kube-root-ca.crt ConfigMap that Kubernetes 1.20 and later publishes in every namespace and the two system PriorityClasses. Also passes when an observed PriorityClass exists. Fails with a blocker when the object is declared missing, and when a PriorityClass is not in the complete inventory of the target. The severity is a warning for a missing governing Service or image pull Secret, because the Pods can still start, and for a namespace that does not exist yet, because deployment tools can create it. Unknown when it is only absent from the bundle; optional references, and Secrets that a supplied ExternalSecret, SealedSecret or Certificate creates, are reported with information severity. Include the object in the assessed input, or declare that it exists on the target."
               },
               "helpUri": "https://kubernetes.io/docs/concepts/configuration/secret/",
               "properties": {
                 "category": "dependency",
-                "ruleVersion": "1",
+                "ruleVersion": "2",
                 "tags": [
                   "kubernetes",
                   "portability",
@@ -372,6 +532,52 @@
                   "kubernetes",
                   "portability",
                   "identity"
+                ]
+              }
+            },
+            {
+              "id": "KT-ID-003",
+              "name": "KTID003",
+              "shortDescription": {
+                "text": "External secret store of a cloud provider"
+              },
+              "fullDescription": {
+                "text": "A SecretStore that reads from the secret manager of one cloud needs credentials for that cloud on every other platform."
+              },
+              "help": {
+                "text": "Passes when the provider is declared as an available identity integration, and for providers that are not tied to one cloud. Fails with a blocker when it is declared unavailable. Unknown in every other case. Give the target credentials for the store, or point the store to a secret manager that the target can reach."
+              },
+              "helpUri": "https://external-secrets.io/latest/introduction/stability-support/",
+              "properties": {
+                "category": "identity",
+                "ruleVersion": "1",
+                "tags": [
+                  "kubernetes",
+                  "portability",
+                  "identity"
+                ]
+              }
+            },
+            {
+              "id": "KT-IMG-001",
+              "name": "KTIMG001",
+              "shortDescription": {
+                "text": "Images can be pulled for the platform of the target"
+              },
+              "fullDescription": {
+                "text": "Images in the private registry of a cloud account, or in a registry inside the old cluster, are often out of reach after a move."
+              },
+              "help": {
+                "text": "Passes when an imported check found the image for a platform of the target, or the registry is declared reachable. Fails with a blocker when the registry is declared unreachable, and with a warning when a check found no image or no matching platform. Unknown with a warning for private and cluster-local registries without evidence, and when a check was refused. Copy the image to a registry that the target can reach, or provide pull credentials and declare the registry."
+              },
+              "helpUri": "https://kubernetes.io/docs/concepts/containers/images/",
+              "properties": {
+                "category": "images",
+                "ruleVersion": "1",
+                "tags": [
+                  "kubernetes",
+                  "portability",
+                  "images"
                 ]
               }
             },
@@ -514,6 +720,52 @@
               }
             },
             {
+              "id": "KT-OPS-001",
+              "name": "KTOPS001",
+              "shortDescription": {
+                "text": "Controller behind a dependency is running"
+              },
+              "fullDescription": {
+                "text": "An installed CRD, IngressClass or StorageClass proves only that a name exists. Nothing happens to the object when the controller behind it is missing or down."
+              },
+              "help": {
+                "text": "Passes when a recognised controller had a ready replica or is declared available. Fails with a warning when it was found without a ready replica, and with a blocker when it is declared unavailable. Unknown with a warning when the controller is not recognised or was not found, because managed platforms can run it outside the cluster. Unknown with information severity when the manifests install it. Unknown once, with information severity, when controllers were not collected. Install or repair the controller, or declare it when it runs outside the cluster."
+              },
+              "helpUri": "https://kubernetes.io/docs/concepts/extend-kubernetes/operator/",
+              "properties": {
+                "category": "controllers",
+                "ruleVersion": "1",
+                "tags": [
+                  "kubernetes",
+                  "portability",
+                  "controllers"
+                ]
+              }
+            },
+            {
+              "id": "KT-OPS-002",
+              "name": "KTOPS002",
+              "shortDescription": {
+                "text": "NetworkPolicies are enforced"
+              },
+              "fullDescription": {
+                "text": "Every cluster accepts NetworkPolicies, and a cluster without a network plugin that supports them ignores them silently."
+              },
+              "help": {
+                "text": "Passes when a recognised plugin with NetworkPolicy support is ready, or support is declared. Fails with a warning when support is declared unavailable. Unknown with a warning otherwise. Confirm the network plugin with the target operator and record it as a declaration."
+              },
+              "helpUri": "https://kubernetes.io/docs/concepts/services-networking/network-policies/#prerequisites",
+              "properties": {
+                "category": "controllers",
+                "ruleVersion": "1",
+                "tags": [
+                  "kubernetes",
+                  "portability",
+                  "controllers"
+                ]
+              }
+            },
+            {
               "id": "KT-STOR-001",
               "name": "KTSTOR001",
               "shortDescription": {
@@ -546,12 +798,12 @@
                 "text": "An omitted class uses the target's default, while an explicitly empty class turns dynamic provisioning off. The two are often confused."
               },
               "help": {
-                "text": "Passes when exactly one default class exists. Fails with a warning when a complete inventory has no default. Unknown when several defaults exist, when the default is only planned or the manifests switch it off, when the inventory is incomplete, or when an explicitly empty class depends on a pre-created volume. Name the intended class explicitly so the result does not depend on cluster defaults."
+                "text": "Passes when exactly one default class exists. Fails with a warning when a complete inventory has no default. Unknown when several defaults exist, when a declaration contradicts the default, when the default is only planned or the manifests switch it off, when the inventory is incomplete, or when an explicitly empty class depends on a pre-created volume. Name the intended class explicitly so the result does not depend on cluster defaults."
               },
               "helpUri": "https://kubernetes.io/docs/concepts/storage/storage-classes/#default-storageclass",
               "properties": {
                 "category": "storage",
-                "ruleVersion": "1",
+                "ruleVersion": "2",
                 "tags": [
                   "kubernetes",
                   "portability",
@@ -592,12 +844,12 @@
                 "text": "Access modes such as ReadWriteMany depend on the driver, and the StorageClass API does not say what a driver supports."
               },
               "help": {
-                "text": "Passes when a declaration includes every requested mode. Fails with a blocker only when the declaration excludes a requested mode. Unknown when no authoritative statement exists. Confirm support in the driver documentation and record it as a declaration."
+                "text": "Passes when a declaration includes every requested mode. Fails with a blocker only when the declaration excludes a requested mode. Unknown when no authoritative statement exists, or when the claim names a PersistentVolume, which then decides. Confirm support in the driver documentation and record it as a declaration."
               },
               "helpUri": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes",
               "properties": {
                 "category": "storage",
-                "ruleVersion": "1",
+                "ruleVersion": "2",
                 "tags": [
                   "kubernetes",
                   "portability",
@@ -673,6 +925,52 @@
                   "storage"
                 ]
               }
+            },
+            {
+              "id": "KT-STOR-008",
+              "name": "KTSTOR008",
+              "shortDescription": {
+                "text": "Storage driver is installed on the target"
+              },
+              "fullDescription": {
+                "text": "A volume or class that names the driver of another platform is accepted by the API server, and then the claim stays Pending or the Pod never starts."
+              },
+              "help": {
+                "text": "Passes when the driver is registered on the target, or declared present where that contradicts nothing. Also passes when the controller of a provisioner that does not register itself had a ready replica or is declared. Fails with a blocker when a driver that is known to register itself is confirmed absent, or when the target version no longer supports the in-tree volume type; the severity is a warning for a supplied class that no claim in the bundle needs for provisioning. Unknown when the inventory is incomplete, when the driver is only planned in the bundle, when an older target can still use a built-in plugin, when a claim may bind to a supplied volume instead, or when the driver is not known to register itself. Use a storage class or volume that a driver on the target can serve, or install the driver where the target platform supports it."
+              },
+              "helpUri": "https://kubernetes.io/docs/concepts/storage/volumes/#csi",
+              "properties": {
+                "category": "storage",
+                "ruleVersion": "1",
+                "tags": [
+                  "kubernetes",
+                  "portability",
+                  "storage"
+                ]
+              }
+            },
+            {
+              "id": "KT-STOR-009",
+              "name": "KTSTOR009",
+              "shortDescription": {
+                "text": "Volume topology matches the target nodes"
+              },
+              "fullDescription": {
+                "text": "A volume that belongs to one zone can be attached only in that zone, so its Pods stay Pending on a cluster without nodes there."
+              },
+              "help": {
+                "text": "Passes when an observed node group satisfies the volume, and for a workload also its node constraints. Fails with a blocker when no observed node can attach a supplied volume, and with a warning when zones of the workload and its storage do not overlap. Unknown when node groups were not collected completely or the constraint uses other labels. Restore the data into volumes that the target provisions, and align the zones."
+              },
+              "helpUri": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/#node-affinity",
+              "properties": {
+                "category": "storage",
+                "ruleVersion": "1",
+                "tags": [
+                  "kubernetes",
+                  "portability",
+                  "storage"
+                ]
+              }
             }
           ]
         }
@@ -684,7 +982,7 @@
       "results": [
         {
           "ruleId": "KT-API-002",
-          "ruleIndex": 5,
+          "ruleIndex": 7,
           "kind": "fail",
           "level": "error",
           "message": {
@@ -704,6 +1002,7 @@
             "kubetraverseFindingId/v1": "kt-f229811ad4f43069e88fde08"
           },
           "properties": {
+            "confidence": "high",
             "evidenceIds": [
               "ev-api",
               "ev-manifests"
@@ -716,7 +1015,7 @@
         },
         {
           "ruleId": "KT-EVID-001",
-          "ruleIndex": 11,
+          "ruleIndex": 17,
           "kind": "open",
           "level": "none",
           "message": {
@@ -736,6 +1035,7 @@
             "kubetraverseFindingId/v1": "kt-f06dc2109cd29b7519fbde03"
           },
           "properties": {
+            "confidence": "low",
             "evidenceIds": [
               "ev-storage"
             ],
@@ -750,7 +1050,7 @@
         },
         {
           "ruleId": "KT-NET-003",
-          "ruleIndex": 18,
+          "ruleIndex": 27,
           "kind": "open",
           "level": "none",
           "message": {
@@ -770,6 +1070,7 @@
             "kubetraverseFindingId/v1": "kt-e85edef615e2cb6bf6f20d39"
           },
           "properties": {
+            "confidence": "low",
             "dependencyPath": [
               "Service/demo/db",
               "LoadBalancer implementation"
@@ -788,7 +1089,7 @@
         },
         {
           "ruleId": "KT-STOR-001",
-          "ruleIndex": 22,
+          "ruleIndex": 33,
           "kind": "open",
           "level": "none",
           "message": {
@@ -808,6 +1109,7 @@
             "kubetraverseFindingId/v1": "kt-7165ccd2c420105e7903e2e9"
           },
           "properties": {
+            "confidence": "low",
             "dependencyPath": [
               "StatefulSet/demo/db",
               "PVC template/data",
@@ -828,7 +1130,7 @@
         },
         {
           "ruleId": "KT-STOR-004",
-          "ruleIndex": 25,
+          "ruleIndex": 36,
           "kind": "open",
           "level": "none",
           "message": {
@@ -848,6 +1150,7 @@
             "kubetraverseFindingId/v1": "kt-f273a097af0b360cbefa7057"
           },
           "properties": {
+            "confidence": "low",
             "dependencyPath": [
               "StatefulSet/demo/db",
               "PVC template/data",
@@ -867,7 +1170,7 @@
         },
         {
           "ruleId": "KT-STOR-005",
-          "ruleIndex": 26,
+          "ruleIndex": 37,
           "kind": "open",
           "level": "none",
           "message": {
@@ -887,6 +1190,7 @@
             "kubetraverseFindingId/v1": "kt-8b507a28fa9470c5cbb148fa"
           },
           "properties": {
+            "confidence": "low",
             "dependencyPath": [
               "StatefulSet/demo/db",
               "PVC template/data",
@@ -907,7 +1211,7 @@
         },
         {
           "ruleId": "KT-API-002",
-          "ruleIndex": 5,
+          "ruleIndex": 7,
           "kind": "fail",
           "level": "error",
           "message": {
@@ -927,6 +1231,7 @@
             "kubetraverseFindingId/v1": "kt-52e5bb17f016600f4a353968"
           },
           "properties": {
+            "confidence": "high",
             "evidenceIds": [
               "ev-api",
               "ev-manifests"
@@ -939,7 +1244,7 @@
         },
         {
           "ruleId": "KT-NET-003",
-          "ruleIndex": 18,
+          "ruleIndex": 27,
           "kind": "open",
           "level": "none",
           "message": {
@@ -959,6 +1264,7 @@
             "kubetraverseFindingId/v1": "kt-06e912d5c7211159614911a2"
           },
           "properties": {
+            "confidence": "low",
             "dependencyPath": [
               "Service/demo/db",
               "LoadBalancer implementation"
@@ -977,7 +1283,7 @@
         },
         {
           "ruleId": "KT-STOR-001",
-          "ruleIndex": 22,
+          "ruleIndex": 33,
           "kind": "fail",
           "level": "error",
           "message": {
@@ -997,6 +1303,7 @@
             "kubetraverseFindingId/v1": "kt-fd5948b9c368124473f784b4"
           },
           "properties": {
+            "confidence": "high",
             "dependencyPath": [
               "StatefulSet/demo/db",
               "PVC template/data",
@@ -1014,7 +1321,7 @@
         },
         {
           "ruleId": "KT-STOR-004",
-          "ruleIndex": 25,
+          "ruleIndex": 36,
           "kind": "open",
           "level": "none",
           "message": {
@@ -1034,6 +1341,7 @@
             "kubetraverseFindingId/v1": "kt-104e4e2b743c605098c3d789"
           },
           "properties": {
+            "confidence": "low",
             "dependencyPath": [
               "StatefulSet/demo/db",
               "PVC template/data",
@@ -1053,7 +1361,7 @@
         },
         {
           "ruleId": "KT-STOR-005",
-          "ruleIndex": 26,
+          "ruleIndex": 37,
           "kind": "fail",
           "level": "warning",
           "message": {
@@ -1073,6 +1381,7 @@
             "kubetraverseFindingId/v1": "kt-95c16b0f66afefb124944e79"
           },
           "properties": {
+            "confidence": "high",
             "dependencyPath": [
               "StatefulSet/demo/db",
               "PVC template/data",
@@ -1090,13 +1399,41 @@
         }
       ],
       "properties": {
-        "findingsDigest": "sha256:7f6ab25c273faab2f8992eb4c3d5562234bec2d7610360a557a28fd95e01fd81",
+        "findingsDigest": "sha256:1f710068469be42d1ff29a43f018b46468a3d83ca5a46bf1e5810a5882491f74",
         "inputDigest": "sha256:8b5fd1e280bb2b3b21164c2e5c31d8d4911f27c4db5dfb74a0a10cebcd87108b",
         "limitations": [
           "Results describe the supplied manifests and evidence only. They do not certify that a workload will run.",
           "Unknown results are gaps in evidence and must not be read as success.",
+          "Images were not pulled. A registry is mentioned only when it is private, declared or covered by an imported check.",
           "The input digest covers sanitised content. Changes to Secret data, literal environment values, commands and arguments do not alter it."
-        ]
+        ],
+        "notAssessed": [
+          {
+            "resource": {
+              "group": "example.test",
+              "version": "v1",
+              "kind": "Widget",
+              "name": "w"
+            },
+            "origin": {
+              "path": "stdin",
+              "documentIndex": 2,
+              "line": 20
+            },
+            "source": "unsupported",
+            "reason": "Only the availability of this custom kind was checked. Its specification was not interpreted."
+          }
+        ],
+        "policy": {
+          "mode": "standard",
+          "failOn": "blocker",
+          "unknownPolicy": "report",
+          "passed": false,
+          "reasons": [
+            "target: confirmed findings at or above blocker: 2",
+            "restricted: confirmed findings at or above blocker: 1"
+          ]
+        }
       }
     }
   ]

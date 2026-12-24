@@ -21,15 +21,15 @@ const (
 func Rules() []rules.Rule {
 	return []rules.Rule{
 		{
-			ID: "KT-COMP-001", Version: "1", Category: "compute", Priority: "P1",
+			ID: "KT-COMP-001", Version: "2", Category: "compute", Priority: "P1",
 			Title: "Named RuntimeClass exists on the target",
 			Doc: rules.Doc{
 				Problem:     "Pods that name a missing RuntimeClass are rejected at creation.",
 				AppliesTo:   "Pod templates that set runtimeClassName.",
 				Fields:      []string{"spec/runtimeClassName"},
 				Evidence:    "Complete RuntimeClass inventory of the target.",
-				Semantics:   "Passes when the class exists. Fails with a blocker when the class is confirmed absent. Unknown when the inventory is incomplete or the class is only planned.",
-				Limitations: []string{"The handler has to be configured on the nodes, which is not checked."},
+				Semantics:   "Passes when the class exists. Fails with a blocker when the class is confirmed absent. Unknown when the inventory is incomplete or the class is only planned. Fails with a warning when a planned class limits its Pods to nodes that do not exist.",
+				Limitations: []string{"The handler has to be configured on the nodes, which is not checked.", "The scheduling constraints and overhead of an installed class are not collected."},
 				Remediation: "Install the runtime and its class, or remove the requirement.",
 				References:  []string{"https://kubernetes.io/docs/concepts/containers/runtime-class/"},
 			},
@@ -44,21 +44,21 @@ func Rules() []rules.Rule {
 				Fields:      []string{"spec/nodeSelector", "spec/affinity/nodeAffinity", "spec/os/name"},
 				Evidence:    "The optional aggregated set of node platforms.",
 				Semantics:   "Passes when at least one observed node platform satisfies every constraint of the template together. Fails with a warning when no observed node does. It is not a blocker, because node pools can change. Unknown when node platforms were not collected.",
-				Limitations: []string{"Image architecture is not inspected.", "Affinity terms that also select on other node labels are judged by platform only."},
+				Limitations: []string{"Image architecture is not inspected.", "Other node labels in the same affinity term are judged separately by KT-COMP-005."},
 				Remediation: "Add matching nodes, or publish and select an image for the target architecture.",
 				References:  []string{assignRef},
 			},
 			Evaluate: platforms,
 		},
 		{
-			ID: "KT-COMP-003", Version: "1", Category: "compute", Priority: "P2",
+			ID: "KT-COMP-003", Version: "2", Category: "compute", Priority: "P2",
 			Title: "Extended device resources are available",
 			Doc: rules.Doc{
 				Problem:     "GPU and other device resources exist only where a device plugin advertises them.",
-				AppliesTo:   "Containers that request a non-zero amount of a resource with a domain prefix.",
+				AppliesTo:   "Containers that request a non-zero amount of a resource with a domain prefix, or huge pages.",
 				Fields:      []string{"containers/*/resources/limits", "containers/*/resources/requests"},
 				Evidence:    "The optional aggregated set of extended resource names, or a declaration.",
-				Semantics:   "Passes when a node advertises the resource or it is declared available. Fails with a warning when complete evidence does not contain the resource. Unknown without hardware or plugin evidence, when a supplied DeviceClass provides the resource, or when a target from Kubernetes 1.36 serves DeviceClasses, because they can provide it and are not collected.",
+				Semantics:   "Passes when a node advertises the resource or it is declared available. Fails with a warning when complete evidence does not contain the resource. Unknown without hardware or plugin evidence, when a supplied DeviceClass provides the resource, or when a target from Kubernetes 1.36 serves DeviceClasses, because they can provide it and are not collected. Huge pages are always unknown unless declared.",
 				Limitations: []string{"Quantity, model and driver version are not compared."},
 				Remediation: "Install the device plugin and matching nodes, or change the request.",
 				References:  []string{"https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/"},
@@ -80,6 +80,66 @@ func Rules() []rules.Rule {
 			},
 			Evaluate: topology,
 		},
+		{
+			ID: "KT-COMP-005", Version: "2", Category: "compute", Priority: "P1",
+			Title: "Required node labels exist on the target",
+			Doc: rules.Doc{
+				Problem:     "A workload that selects a node pool, zone or instance type of the original platform stays Pending where no node has that label.",
+				AppliesTo:   "Pod templates with a nodeSelector or required node affinity on labels other than operating system and architecture, on node fields, or with nodeName.",
+				Fields:      []string{"spec/nodeSelector", "spec/affinity/nodeAffinity", "spec/nodeName"},
+				Evidence:    "The optional node groups with platform, zone and region, and the count of values for well-known topology labels.",
+				Semantics:   "Passes when an observed node group, or the counted labels and platforms, prove that one alternative can be met. Fails with a warning when no observed node group can meet any alternative. Unknown with a warning for labels outside the collected set, node names, and combinations that are not known to occur on one node.",
+				Limitations: []string{"Only platform, zone and region values are collected, so a node pool name is never confirmed.", "Nodes that an autoscaler could add are not considered.", "Preferred node affinity is ignored."},
+				Remediation: "Label matching nodes on the target, or change the constraint for the target.",
+				References:  []string{assignRef},
+			},
+			Evaluate: labels,
+		},
+		{
+			ID: "KT-COMP-006", Version: "1", Category: "compute", Priority: "P1",
+			Title: "Workload tolerates the taints of suitable nodes",
+			Doc: rules.Doc{
+				Problem:     "Pods stay Pending when every node that fits them has a taint that they do not tolerate.",
+				AppliesTo:   "Pod templates without nodeName, when node groups were collected.",
+				Fields:      []string{"spec/tolerations"},
+				Evidence:    "The optional node groups with their NoSchedule and NoExecute taints.",
+				Semantics:   "Passes when an observed node group fits the node constraints and all of its taints are tolerated. Fails with a warning when no observed node group fits, or when every one that fits has a taint that is not tolerated. Unknown when the inventory is incomplete, or when a fitting group depends on a label that is not collected.",
+				Limitations: []string{"Taints that Kubernetes sets for node conditions are ignored.", "Nodes that an autoscaler could add are not considered."},
+				Remediation: "Add a toleration, or provide nodes without the taint.",
+				References:  []string{"https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/"},
+			},
+			Evaluate: taints,
+		},
+		{
+			ID: "KT-COMP-007", Version: "1", Category: "compute", Priority: "P1",
+			Title: "Pod requests fit on a suitable node",
+			Doc: rules.Doc{
+				Problem:     "A Pod that asks for more CPU or memory than the largest node offers is never scheduled.",
+				AppliesTo:   "Pod templates that state CPU or memory requests or limits, when node groups were collected.",
+				Fields:      []string{"containers/*/resources"},
+				Evidence:    "Allocatable CPU and memory of the optional node groups.",
+				Semantics:   "Passes when one Pod fits on an empty observed node that meets the node constraints and tolerated taints. Fails with a warning when it fits on none. Unknown when the inventory is incomplete, a quantity cannot be read, or the only fitting group depends on a label that is not collected.",
+				Limitations: []string{"Free capacity, replicas and DaemonSet overhead are not considered."},
+				Remediation: "Lower the requests, or provide larger nodes.",
+				References:  []string{"https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"},
+			},
+			Evaluate: sizes,
+		},
+		{
+			ID: "KT-COMP-008", Version: "1", Category: "compute", Priority: "P1",
+			Title: "Metrics API behind an autoscaler is served",
+			Doc: rules.Doc{
+				Problem:     "A HorizontalPodAutoscaler is accepted everywhere, and does nothing where its metrics API is missing.",
+				AppliesTo:   "Metrics of HorizontalPodAutoscalers.",
+				Fields:      []string{"/spec/metrics/*", "/spec/targetCPUUtilizationPercentage"},
+				Evidence:    "API discovery of metrics.k8s.io, custom.metrics.k8s.io and external.metrics.k8s.io.",
+				Semantics:   "Passes when the API group is served. Fails with a warning when discovery is complete and the group is absent. Unknown when discovery is incomplete, when the server behind a registered group did not answer, or when the supplied manifests register it.",
+				Limitations: []string{"Whether one specific custom or external metric exists is not checked."},
+				Remediation: "Install a metrics server or the matching adapter on the target.",
+				References:  []string{"https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/"},
+			},
+			Evaluate: metrics,
+		},
 	}
 }
 
@@ -94,10 +154,11 @@ func runtimeClass(ctx *rules.Context) []rules.Result {
 		var r rules.Result
 		switch {
 		case a.State == facts.Present:
-			r = rules.Pass(e.From, e.Field, "RuntimeClass %q is present on the target.", name)
+			r = rules.Pass(e.From, e.Field, "RuntimeClass %q is present on the target.", name).Limit("Node constraints and tolerations of an installed class are not collected.")
 		case e.Target != nil:
 			r = rules.Planned(e.From, e.Field, "RuntimeClass %q is planned in the supplied manifests.", name)
 			r.Remediation = "Apply the class first and confirm that nodes support its handler."
+			r = classNodes(ctx, e, r)
 		case a.State == facts.Absent:
 			r = rules.Fail(rules.Blocker, e.From, e.Field, "RuntimeClass %q is not present on the target.", name)
 			r.Remediation = "Install the runtime and its class, or remove the requirement."
@@ -110,6 +171,30 @@ func runtimeClass(ctx *rules.Context) []rules.Result {
 		out = append(out, r.With(a).Limit("Node support for the runtime handler was not checked."))
 	}
 	return out
+}
+
+func classNodes(ctx *rules.Context, e graph.Edge, r rules.Result) rules.Result {
+	w := ctx.Graph.WorkloadOf(e.From)
+	nodes, ok := groupsOf(ctx)
+	if w == nil || !ok || !nodes.whole || len(input.Map(e.Target.Body, "scheduling", "nodeSelector")) == 0 {
+		return r
+	}
+	with, without := FitNo, FitNo
+	merged := withRuntimeClass(ctx, w)
+	for _, g := range nodes.items {
+		with, without = max(with, Selects(merged, g)), max(without, Selects(w, g))
+	}
+	switch with {
+	case without:
+	case FitNo:
+		r = rules.Fail(rules.Warning, e.From, e.Field, "RuntimeClass %q in the supplied manifests limits its Pods to nodes with certain labels, and no observed node matches.", e.To.Name)
+		r.Remediation = "Add matching nodes, or change the scheduling constraints of the class."
+	default:
+		r = rules.Unknown(rules.Warning, e.From, e.Field, "RuntimeClass %q in the supplied manifests limits its Pods to nodes with certain labels, and whether a target node has them is unknown.", e.To.Name)
+		r.Missing = append(r.Missing, "node labels: only platform, zone and region values are collected")
+		r.Remediation = "Confirm the node labels with the target operator."
+	}
+	return r
 }
 
 type selector struct {
@@ -149,6 +234,12 @@ func value(label string, p contract.Platform) string {
 }
 
 func selectorOf(w *graph.Workload) *selector {
+	s := fixedPlatform(w)
+	s.affinity(w)
+	return s
+}
+
+func fixedPlatform(w *graph.Workload) *selector {
 	s := &selector{}
 	required := input.Map(w.Spec, "nodeSelector")
 	keys := make([]string, 0, len(required))
@@ -167,36 +258,52 @@ func selectorOf(w *graph.Workload) *selector {
 	if name := input.String(w.Spec, "os", "name"); name != "" {
 		s.add(w.Field+"/os/name", name, func(p contract.Platform) bool { return p.OS == name })
 	}
-	s.affinity(w)
 	return s
 }
 
-func (s *selector) affinity(w *graph.Workload) {
-	field := w.Field + "/affinity/nodeAffinity/requiredDuringSchedulingIgnoredDuringExecution/nodeSelectorTerms"
-	var terms []*selector
-	for i, raw := range input.List(w.Spec, "affinity", "nodeAffinity", "requiredDuringSchedulingIgnoredDuringExecution", "nodeSelectorTerms") {
-		expressions := input.List(raw, "matchExpressions")
-		if len(expressions) == 0 && len(input.List(raw, "matchFields")) == 0 {
+func platformTerm(raw any, field string) *selector {
+	term := &selector{}
+	for j, e := range input.List(raw, "matchExpressions") {
+		label := platformLabel(input.String(e, "key"))
+		if label == "" {
 			continue
 		}
-		term := &selector{}
-		for j, e := range expressions {
-			label := platformLabel(input.String(e, "key"))
-			if label == "" {
-				continue
-			}
-			at := field + "/" + strconv.Itoa(i) + "/matchExpressions/" + strconv.Itoa(j)
-			values := input.Strings(e, "values")
-			text := strings.Join(values, " or ")
-			switch input.String(e, "operator") {
-			case "In":
-				term.add(at, text, func(p contract.Platform) bool { return contains(values, value(label, p)) })
-			case "NotIn":
-				term.add(at, "not "+text, func(p contract.Platform) bool { return !contains(values, value(label, p)) })
-			case "DoesNotExist":
-				term.add(at, "no "+input.String(e, "key")+" label", func(contract.Platform) bool { return false })
-			}
+		at := field + "/matchExpressions/" + strconv.Itoa(j)
+		values := input.Strings(e, "values")
+		text := strings.Join(values, " or ")
+		switch input.String(e, "operator") {
+		case "In":
+			term.add(at, text, func(p contract.Platform) bool { return contains(values, value(label, p)) })
+		case "NotIn":
+			term.add(at, "not "+text, func(p contract.Platform) bool { return !contains(values, value(label, p)) })
+		case "DoesNotExist":
+			term.add(at, "no "+input.String(e, "key")+" label", func(contract.Platform) bool { return false })
 		}
+	}
+	return term
+}
+
+type affinityTerm struct {
+	raw   any
+	field string
+}
+
+const affinityField = "/affinity/nodeAffinity/requiredDuringSchedulingIgnoredDuringExecution/nodeSelectorTerms"
+
+func affinityTerms(w *graph.Workload) []affinityTerm {
+	var out []affinityTerm
+	for i, raw := range input.List(w.Spec, "affinity", "nodeAffinity", "requiredDuringSchedulingIgnoredDuringExecution", "nodeSelectorTerms") {
+		if len(input.List(raw, "matchExpressions")) > 0 || len(input.List(raw, "matchFields")) > 0 {
+			out = append(out, affinityTerm{raw: raw, field: w.Field + affinityField + "/" + strconv.Itoa(i)})
+		}
+	}
+	return out
+}
+
+func (s *selector) affinity(w *graph.Workload) {
+	var terms []*selector
+	for _, t := range affinityTerms(w) {
+		term := platformTerm(t.raw, t.field)
 		if len(term.match) == 0 {
 			return
 		}
@@ -205,7 +312,7 @@ func (s *selector) affinity(w *graph.Workload) {
 	if len(terms) == 0 {
 		return
 	}
-	at := field
+	at := w.Field + affinityField
 	if len(terms) == 1 {
 		at = common(terms[0].fields)
 	}
@@ -297,7 +404,7 @@ func none(quantity any) bool {
 
 func extended(name string) bool {
 	domain, _, ok := strings.Cut(name, "/")
-	return ok && !strings.HasSuffix(domain, "kubernetes.io") && !strings.HasPrefix(name, "hugepages-")
+	return ok && !strings.HasSuffix(domain, "kubernetes.io") || strings.HasPrefix(name, evidence.HugePages)
 }
 
 type deviceUse struct {
@@ -349,7 +456,7 @@ func deviceClassesPossible(ctx *rules.Context) bool {
 }
 
 func UsesNodes(w *graph.Workload) bool {
-	return len(selectorOf(w).match) > 0 || len(deviceUses(w)) > 0 || len(topologyUses(w)) > 0
+	return len(selectorOf(w).match) > 0 || len(deviceUses(w)) > 0 || len(topologyUses(w)) > 0 || len(labelUses(w)) > 0
 }
 
 func devices(ctx *rules.Context) []rules.Result {
