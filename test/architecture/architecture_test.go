@@ -30,14 +30,14 @@ func dependencies(t *testing.T, pkg string) map[string]bool {
 }
 
 func TestOfflinePackagesCannotReachANetworkOrRunPrograms(t *testing.T) {
-	for _, pkg := range []string{"internal/input", "internal/graph", "internal/facts", "internal/rules/...", "internal/assess", "internal/profile", "internal/config", "internal/compare", "internal/report", "internal/evidence", "internal/output", "internal/schema", "pkg/..."} {
+	for _, pkg := range []string{"internal/input", "internal/graph", "internal/facts", "internal/rules/...", "internal/assess", "internal/profile", "internal/config", "internal/compare", "internal/report", "internal/evidence", "internal/output", "internal/schema", "internal/patch", "internal/simulate", "internal/remediate", "internal/impact", "internal/lockin", "internal/matrix", "internal/packs", "internal/plan", "internal/drift", "internal/passport", "internal/controllers", "internal/sandbox", "pkg/..."} {
 		deps := dependencies(t, "./"+pkg)
 		for dep := range deps {
 			if dep == "net/http" || dep == "os/exec" || dep == "net/rpc" || dep == "plugin" || dep == "crypto/tls" || strings.HasPrefix(dep, "k8s.io/client-go") {
 				t.Errorf("%s depends on %s", pkg, dep)
 			}
 		}
-		for _, live := range []string{"internal/cluster", "internal/discovery", "internal/validate", "internal/safety"} {
+		for _, live := range []string{"internal/cluster", "internal/discovery", "internal/validate", "internal/safety", "internal/registry", "internal/run"} {
 			if deps[module+live] {
 				t.Errorf("%s depends on %s", pkg, live)
 			}
@@ -56,7 +56,7 @@ func TestReleasedBinaryHasNoTestOrProviderCode(t *testing.T) {
 }
 
 func TestOnlyTheConnectionLayerBuildsClients(t *testing.T) {
-	allowed := map[string]bool{"internal/cluster": true, "internal/discovery": true, "internal/safety": true, "internal/validate": true, "internal/testkit": true}
+	allowed := map[string]bool{"internal/cluster": true, "internal/discovery": true, "internal/safety": true, "internal/validate": true, "internal/registry": true, "internal/testkit": true}
 	root := testkit.Root()
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
@@ -75,7 +75,7 @@ func TestOnlyTheConnectionLayerBuildsClients(t *testing.T) {
 			if (name == "net/http" || strings.HasPrefix(name, "k8s.io/client-go")) && !allowed[filepath.ToSlash(rel)] && !strings.HasPrefix(filepath.ToSlash(rel), "hack/") {
 				t.Errorf("%s imports %s", path, name)
 			}
-			if name == "os/exec" && !strings.HasPrefix(filepath.ToSlash(rel), "hack/") {
+			if name == "os/exec" && filepath.ToSlash(rel) != "internal/run" && !strings.HasPrefix(filepath.ToSlash(rel), "hack/") {
 				t.Errorf("%s runs programs", path)
 			}
 		}
