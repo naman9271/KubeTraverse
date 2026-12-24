@@ -17,7 +17,7 @@ BLOCKER  KT-NET-001  IngressClass/traefik
 
 The same manifest passes against `testdata/profiles/k3s-1.37.json`, because K3s ships Traefik. If the collector had not been allowed to list IngressClasses, the result would be `unknown` and would name the missing permission.
 
-> **Status: experimental, 0.1.0 not yet released.** The schemas can still change. Nobody except the author has tested it so far.
+> **Status: experimental.** 0.1.0 is the first version. Published builds are on the [releases page](https://github.com/naman9271/KubeTraverse/releases); until one is there, install from source. The schemas can still change. Nobody except the author has tested it so far.
 
 ## Try it
 
@@ -49,7 +49,7 @@ kubetraverse assess --input rendered.yaml --target target.json
 
 ## What it checks
 
-There are 29 rules in eight categories: [storage, networking, identity, admission, compute, APIs, dependencies and evidence](docs/rules.md). Some examples:
+There are 42 rules for [storage, networking, identity, admission, compute, controllers, images, APIs, dependencies and evidence](docs/rules.md). Some examples:
 
 - A claim names a StorageClass that the target does not have, or the provisioner behind the same name is a different one.
 - An Ingress names a missing class, or relies on a default class when there are two.
@@ -57,11 +57,13 @@ There are 29 rules in eight categories: [storage, networking, identity, admissio
 - A Pod template violates the Pod Security level of its namespace.
 - A ServiceAccount depends on the identity service of one cloud provider.
 
-You can also compare [two profiles or two reports](docs/quickstart.md#compare), write SARIF or Markdown, [gate a CI job](docs/ci.md), and confirm results on a test cluster with an optional [server-side dry run](docs/validation.md).
+It can also tell you [what a pull request newly breaks](docs/commands.md#drift), [what a change would solve](docs/commands.md#simulate), [which fixes are mechanical](docs/commands.md#remediate) and [how one application does on several clusters](docs/commands.md#matrix). [All commands](docs/commands.md)
+
+You can compare [two profiles or two reports](docs/quickstart.md#compare), write SARIF or Markdown, [gate a CI job](docs/ci.md), and confirm results on a test cluster with an optional [server-side dry run](docs/validation.md).
 
 ## What it does not do
 
-A passing report does not mean that the workload will run. KubeTraverse does not test controllers, traffic, image pulls, capacity or data, and it does not migrate, convert or install anything. [Limitations](docs/limitations.md) lists the known gaps.
+A passing report does not mean that the workload will run. KubeTraverse does not test traffic, free capacity or data, and it does not migrate or install anything. It suggests changes but never applies them. [Limitations](docs/limitations.md) lists the known gaps.
 
 ## Other tools
 
@@ -73,11 +75,11 @@ A passing report does not mean that the workload will run. KubeTraverse does not
 | [Pluto](https://github.com/FairwindsOps/pluto) | Find deprecated API versions |
 | [Velero](https://velero.io/) | Back up and restore data |
 
-kubeport is the closest one, and it can also fix what it finds. If you want to know whether a chart fits K3s or OpenShift in general, use it. KubeTraverse checks against one real cluster, from evidence that it collected there, and says so when evidence is missing. [The comparison](docs/research/comparison.md) shows the output of each tool on the same manifests.
+kubeport is the closest one, and it can apply its fixes. If you want to know whether a chart fits K3s or OpenShift in general, use it. KubeTraverse checks against one real cluster, from evidence that it collected there, and says so when evidence is missing. [The comparison](docs/research/comparison.md) shows the output of each tool on the same manifests.
 
 ## Privacy
 
-- Assessment makes no network requests and starts no other programs. [A test](integration/offline.sh) checks this at the system call level.
+- Assessment makes no network requests and starts no other programs. `drift` runs Git to read stored files, and only `images` and `sandbox test` reach registries or start containers, after you name what is allowed. [A test](integration/offline.sh) checks this at the system call level.
 - Live commands need an explicit `--context`. The transport rejects every request that is not on a short list of reads.
 - Secrets are never requested. Values from Secrets, ConfigMaps, environment variables, arguments and annotations never reach a report. Two annotations are an exception because they hold a class name: `kubernetes.io/ingress.class` and `volume.beta.kubernetes.io/storage-class`.
 - There is no telemetry.
@@ -88,8 +90,8 @@ A profile still describes your cluster. Read it before you share it.
 
 | Component | Versions |
 |---|---|
-| Kubernetes | v1.37.0 on kind v0.33.0, v1.37.4+k3s1 on k3d v5.9.0 |
-| Platform | Linux amd64 |
+| Kubernetes | v1.37.0 and v1.35.0 on kind v0.33.0, K3s v1.37.4+k3s1 on k3d v5.9.0, k0s v1.34.2 |
+| Platform | Linux amd64. On macOS arm64 only the unit tests and the demo |
 
 Other versions and platforms may work, but [nobody has tested them](docs/compatibility.md).
 
@@ -98,9 +100,13 @@ Other versions and platforms may work, but [nobody has tested them](docs/compati
 - [Quickstart](docs/quickstart.md), [troubleshooting](docs/troubleshooting.md) and [examples](examples/README.md)
 - [Rules](docs/rules.md), [evidence model](docs/evidence-model.md) and [limitations](docs/limitations.md)
 - [Permissions](docs/permissions.md), [dry run](docs/validation.md) and [threat model](docs/threat-model.md)
-- [CI](docs/ci.md), [schemas](docs/schemas.md) and [Go library](docs/library.md)
+- [All commands](docs/commands.md), [CI](docs/ci.md), [schemas](docs/schemas.md) and [Go library](docs/library.md)
 - [Architecture](docs/architecture.md), [decisions](docs/decisions/README.md), [benchmarks](docs/benchmarks/README.md) and [requirement coverage](docs/traceability.md)
 - [Contributing](CONTRIBUTING.md), [security](SECURITY.md), [governance](GOVERNANCE.md) and [roadmap](docs/roadmap.md)
+
+## Support
+
+If KubeTraverse helps you, you can [sponsor its maintenance](https://github.com/sponsors/naman9271).
 
 ## Licence
 

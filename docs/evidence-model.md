@@ -18,7 +18,22 @@ Each failure and each unknown also has a severity:
 |---|---|
 | `blocker` | The manifest cannot work on this target as written |
 | `warning` | It may fail or behave differently, or an important question is open |
-| `information` | Worth knowing. It never affects the exit code |
+| `information` | Worth knowing. It affects the exit code only in strict mode, when it is unknown |
+
+Each finding also has a confidence. `high` means that complete observations support it. `medium` and `low` mean that a declaration, a heuristic or missing evidence is involved.
+
+An `unknown` with severity `blocker` is a potential blocker. The usual case is a Pod that violates the enforced Pod Security level: it is rejected unless an exemption covers it, and the API does not show exemptions. Declare `podSecurityExemption` as unavailable, and the result becomes a confirmed blocker.
+
+## Standard and strict mode
+
+| | Standard, the default | `--mode strict` |
+|---|---|---|
+| Confirmed blockers | fail | fail |
+| Confirmed warnings | reported | fail |
+| Unknown results, of any severity | reported | fail |
+| Required evidence that could not be collected | fail, exit code 3 | fail, exit code 3 |
+
+A pass in standard mode means that no blocker was confirmed. It is not proof of portability, and the report repeats that when something is unknown.
 
 ## Coverage
 
@@ -43,6 +58,7 @@ This is the central rule: something is reported as missing only when the coverag
 | Declared | An operator states that load balancers work | As good as its author. The reason, the source and an optional expiry are recorded |
 | Planned | The bundle itself contains the StorageClass | The object will exist after it is applied. Its controller is unknown, so the result is `unknown` |
 | Dry run | The API server accepted the object with `dryRun=All` | True for that object, credential and moment |
+| External | A test by another tool, or by `sandbox test` or `images`, imported with `--evidence` | True for the recorded content and the place where the test ran |
 
 If an observation and a declaration disagree, the result is `unknown`, both are cited, and `KT-EVID-002` reports the conflict. Expired declarations are ignored and reported.
 
@@ -56,7 +72,7 @@ A snapshot always asks the API server and never uses cached discovery data, so `
 
 1. **Static evidence.** Names, versions and settings match. This is what `assess` checks.
 2. **API acceptance.** The API server accepted the object in a dry run.
-3. **Runtime.** Pods start, volumes bind, traffic flows. KubeTraverse does not test this.
+3. **Runtime.** Pods start, volumes bind, traffic flows. [`sandbox test`](commands.md#sandbox) shows the first two for a local cluster, not for your target.
 4. **Behaviour.** The application is correct and its data is intact. KubeTraverse does not test this.
 
 A pass in one layer says nothing about the next. Reports therefore repeat that they do not certify a workload.

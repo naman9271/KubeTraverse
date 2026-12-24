@@ -10,6 +10,21 @@ The files in [`schemas/v0.1`](../schemas/v0.1) use JSON Schema 2020-12. The bina
 | `AssessmentReport` | [assessment-report](../schemas/v0.1/assessment-report.schema.json) | `assess` | [golden reports](../testdata/golden) |
 | `ComparisonReport` | [comparison-report](../schemas/v0.1/comparison-report.schema.json) | `compare`, `diff` | |
 | `ValidationReport` | [validation-report](../schemas/v0.1/validation-report.schema.json) | `validate` | |
+| `ExternalEvidence` | [external-evidence](../schemas/v0.1/external-evidence.schema.json) | `images`, `sandbox test`, you | |
+| `RulePack` | [rule-pack](../schemas/v0.1/rule-pack.schema.json) | you | [organisation.yaml](../examples/rules/organisation.yaml) |
+| `ChangeSet` | [change-set](../schemas/v0.1/change-set.schema.json) | you, `remediate --format changes` | [storage-class.yaml](../examples/changes/storage-class.yaml) |
+| `SimulationReport` | [simulation-report](../schemas/v0.1/simulation-report.schema.json) | `simulate` | |
+| `RemediationReport` | [remediation-report](../schemas/v0.1/remediation-report.schema.json) | `remediate` | |
+| `MatrixReport` | [matrix-report](../schemas/v0.1/matrix-report.schema.json) | `matrix` | |
+| `DriftReport` | [drift-report](../schemas/v0.1/drift-report.schema.json) | `drift`, `monitor` | |
+| `MonitorState` | [monitor-state](../schemas/v0.1/monitor-state.schema.json) | `monitor` | |
+| `DependencyGraph` | [dependency-graph](../schemas/v0.1/dependency-graph.schema.json) | `graph` | |
+| `ImpactReport` | [impact-report](../schemas/v0.1/impact-report.schema.json) | `impact` | |
+| `MigrationPlan` | [migration-plan](../schemas/v0.1/migration-plan.schema.json) | `plan` | |
+| `PortabilityPassport` | [portability-passport](../schemas/v0.1/portability-passport.schema.json) | `passport create` | |
+| `PassportVerification` | [passport-verification](../schemas/v0.1/passport-verification.schema.json) | `passport verify` | |
+| `ScanReport` | [scan-report](../schemas/v0.1/scan-report.schema.json) | `scan` | |
+| `SandboxReport` | [sandbox-report](../schemas/v0.1/sandbox-report.schema.json) | `sandbox test` | |
 
 ## Rules for readers
 

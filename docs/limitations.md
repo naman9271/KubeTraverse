@@ -4,12 +4,12 @@ A report describes the manifests and the evidence you supplied. It is not a cert
 
 ## Not checked
 
-- **Controllers.** An IngressClass, a StorageClass or a custom resource definition can exist while its controller is missing or broken.
+- **Controllers, in part.** With `--include-controllers` a snapshot records whether well-known controllers have ready replicas. Unknown controllers, and those that a managed platform runs elsewhere, stay unknown. A ready replica does not show that the controller works.
 - **Data.** Volume contents, backups and restores are out of scope. The same provisioner on both sides does not move any data.
-- **Admission on the target.** Webhooks, admission policies, LimitRanges, OpenShift SCCs and cluster-wide Pod Security defaults are not collected. The optional [dry run](validation.md) covers part of this.
-- **Capacity.** Free resources, taints, quota usage and scheduling are not evaluated.
-- **Network behaviour.** DNS, NetworkPolicy enforcement, certificates, address allocation and optional Gateway API features are not tested.
-- **Images.** Registries, pull credentials and image architectures are not inspected.
+- **Admission decisions.** Webhooks and ValidatingAdmissionPolicies are matched to objects, but their code and expressions are not evaluated. MutatingAdmissionPolicies, LimitRanges, OpenShift SCCs, cluster-wide Pod Security defaults and Pod Security exemptions are not visible. The optional [dry run](validation.md) covers part of this.
+- **Capacity.** Requests are compared with the size of empty nodes. Free resources, quota usage, autoscaling and temporary node conditions such as disk pressure are not evaluated.
+- **Network behaviour.** DNS, certificates, address allocation and optional Gateway API features are not tested.
+- **Images.** `assess` does not contact registries. [`images`](commands.md#images) asks them from your machine. Pull credentials and signatures are not checked.
 - **Cloud permissions.** An identity annotation is detected, but IAM policies and trust settings are not.
 - **External services.** Databases, object stores and secret managers that appear only as host names or environment variables are not found.
 - **Existing objects.** A snapshot does not list workloads, claims, volumes, ServiceAccounts or Services on the target. Include them in the input or declare them.
@@ -20,12 +20,18 @@ A report describes the manifests and the evidence you supplied. It is not a cert
 - **Provider annotations come from a list.** Unlisted prefixes are not detected.
 - **API lifecycles are those of upstream Kubernetes.** A distribution can keep or drop a version on its own schedule.
 - **Service selectors are heuristics.** Pods outside the input can match them too. The dependency list holds at most 20,000 selector matches, and the report says when it was cut.
+- **Huge pages are not collected.** A request for them is unknown until it is declared.
+- **A simulated upgrade does not know new APIs.** It removes the APIs that the newer release dropped. An API that it could have added is unknown.
 - **Quota scopes are not matched.** If only a quota with scopes would reject a Pod, the result is unknown.
 - **DeviceClasses are not collected.** From Kubernetes 1.36 they can provide a device resource that no node advertises. The result is then unknown.
+- **Storage drivers are matched by name.** A CSIDriver object is optional, so only drivers that are known to register themselves are reported as missing. For any other driver the result is unknown.
+- **Node labels are mostly not collected.** The snapshot records platform, zone and region of node groups. A constraint on another label is unknown.
+- **Metrics are checked by API group only.** Whether a certain metric has values is not known.
 - **Controllers are recognised by name.** A second ingress-nginx instance or a managed offering can use its own controller name. Whether it reads the annotations of the known integration is then unknown.
 - **Gateway listeners are compared in part.** Name, port, route kind and namespace are checked. Hostnames and certificates are not.
 - **Old class APIs are not read.** On a cluster that serves IngressClass or RuntimeClass only as `v1beta1`, that section is `unavailable`.
 - **Templates are not rendered.** Helm hooks are treated as ordinary objects because rendered output does not separate them reliably.
+- **Suggested changes are not equivalent by proof.** A replacement StorageClass or IngressClass can differ in speed, encryption, backup or access. Each suggestion lists what was not checked.
 - **Generated objects are invisible.** Anything an operator creates later from a custom resource is not assessed.
 - **A profile ages from the moment it is taken.** Use `--max-evidence-age` and collect it again after cluster changes.
 - **Profiles are not signed.** The digest detects accidental edits only.

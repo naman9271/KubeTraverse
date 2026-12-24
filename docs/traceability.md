@@ -1,6 +1,6 @@
 # Requirement coverage
 
-This page compares the [specification](../KubeTraverse_Project_Specification.md) with the state of the code on 2026-12-24. The specification asks for some things that code cannot provide, such as interviews and pilots. They are listed as open.
+This page compares the original project specification with the state of the code on 2026-12-24. The specification asks for some things that code cannot provide, such as interviews and pilots. They are listed as open.
 
 | Status | Meaning |
 |---|---|
@@ -25,7 +25,7 @@ This page compares the [specification](../KubeTraverse_Project_Specification.md)
 | FR-11 Portable snapshot | done | `internal/evidence` | AT-26 |
 | FR-12 Dependencies | done | `internal/graph` | AT-21, AT-23 |
 | FR-13 API availability | done | KT-API-001 | AT-06, AT-07 |
-| FR-14 Storage references | done | KT-STOR-001, KT-STOR-002 | AT-11 to AT-13 |
+| FR-14 Storage references | done | KT-STOR-001, KT-STOR-002, KT-STOR-008 | AT-11 to AT-13 |
 | FR-15 Ingress | done | KT-NET-001, KT-NET-004 | AT-17, AT-18 |
 | FR-16 Vendor-specific configuration | done | KT-NET-002, KT-ID-001 | AT-20 |
 | FR-17 Custom kinds | done | KT-API-002 | AT-05, AT-07 |
@@ -44,12 +44,12 @@ This page compares the [specification](../KubeTraverse_Project_Specification.md)
 | FR-30 Age and integrity | done | `internal/facts`, `internal/profile` | AT-25 |
 | FR-31 Declarations | done | `internal/profile` | AT-24 |
 | FR-32 Public library | done | `pkg/traverse`, `pkg/contract` | library tests and example |
-| FR-33 CI example | partial | `examples/ci` | The script was run. The GitHub job needs a release |
-| FR-34 External test evidence | partial | `--validation` reads dry-run reports | Other runtime results cannot be imported |
-| FR-35 Migration tools | open | | Needs an agreement with one of the projects |
-| FR-36 More distributions | open | | Only kind and K3s are tested |
+| FR-33 CI example | partial | `examples/ci` | Written for GitHub and GitLab. The jobs download a release, and there is none yet |
+| FR-34 External test evidence | done | `assess --evidence`, KT-EVID-003 | Rule and acceptance tests. `sandbox test --evidence-out` writes such a file |
+| FR-35 Migration tools | partial | `remediate --format velero` | Writes the storage class mapping that Velero documents, and a restore with Velero v1.19.0 from kind to K3s used it. No upstream project has agreed on a workflow |
+| FR-36 More distributions | done | `testdata/profiles/k0s-1.34.json` | k0s, with the same live tests as kind and K3s |
 
-There is one rule more than the specification lists: `KT-ADM-004` checks whether containers state the resources that a quota requires.
+There are more rules than the specification lists. The [rule reference](rules.md) has all 42.
 
 ## Acceptance tests
 
@@ -79,10 +79,10 @@ The names of the Go tests in [`test/acceptance`](../test/acceptance) contain the
 | D08 Read-only collector | done | [Permissions](permissions.md), integration tests |
 | D09 Coverage and sources | done | [Evidence model](evidence-model.md) |
 | D10 Dependency graph | done | AT-22, AT-23 |
-| D11 At least ten rules | done | [29 rules](rules.md) |
+| D11 At least ten rules | done | [42 rules](rules.md) |
 | D12 Text and JSON reports | done | AT-43 |
 | D13 Comparison and CI gate | done | [CI](ci.md) |
-| D14 Repeatable demo | done | `make demo`, `make integration-kind`, `make integration-k3s` |
+| D14 Repeatable demo | done | `make demo`, `make integration-kind`, `make integration-k3s`, `make integration-k0s` |
 | D15 Threat model and tests | done | [Threat model](threat-model.md). Nobody except the author has reviewed it |
 | D16 Measurements | done | [Benchmarks](benchmarks/README.md) |
 | D17 Experimental release | partial | The build was rehearsed. Tag, signature and publication are open |
@@ -94,6 +94,25 @@ The names of the Go tests in [`test/acceptance`](../test/acceptance) contain the
 | D23 Upstream outcome | open | [Not contacted yet](research/upstream.md) |
 | D24 Pilot release and governance | partial | [Security](../SECURITY.md) and [governance](../GOVERNANCE.md) exist. Version 0.2 needs pilots |
 | D25 Maintenance roadmap | done | [Roadmap](roadmap.md) |
+
+## Beyond the specification
+
+These commands were added later and do not count towards the tables above. [Commands](commands.md) describes them.
+
+| Feature | Command | Code |
+|---|---|---|
+| Drift between reports, files or Git revisions | `drift`, `diff` | `internal/drift` |
+| What-if changes | `simulate` | `internal/simulate`, `internal/patch` |
+| Suggested changes | `remediate` | `internal/remediate` |
+| Several targets side by side | `matrix` | `internal/matrix` |
+| Impact of a missing dependency | `impact`, `graph` | `internal/impact` |
+| Evidence bundle | `passport` | `internal/passport` |
+| Migration plan | `plan` | `internal/plan` |
+| Repeated assessment | `monitor` | `internal/cli` |
+| Temporary kind cluster | `sandbox test` | `internal/sandbox` |
+| Declarative rule packs | `rules validate`, `--rules` | `internal/packs` |
+| Offline HTML report and badge | `--output html`, `badge` | `internal/report` |
+| Image availability | `images` | `internal/registry` |
 
 ## Before building
 
@@ -141,7 +160,7 @@ The specification asks for these steps before any code. The project owner decide
 |---|---|
 | Real gap confirmed, upstream decision made | partial. The comparison is done. Users and the kubeport maintainer were not asked |
 | Unique name, compatible licence | done, except for a trademark search |
-| Builds from a public repository | open until the code is pushed |
+| Builds from a public repository | done. The workflows ran on GitHub for commit `8747498`, on Linux amd64 and macOS arm64 |
 | Schemas and fixtures validate | done |
 | Assessment makes no network requests | done |
 | Collection uses an explicit context and changes nothing | done |

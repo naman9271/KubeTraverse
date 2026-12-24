@@ -14,6 +14,7 @@ kubetraverse assess --input rendered.yaml --target profiles/target.json --namesp
 
 | Setting | Effect |
 |---|---|
+| `--mode strict` | Confirmed warnings and every unknown result fail the job too. The default is `standard` |
 | `--fail-on blocker` | Confirmed blockers fail the job. This is the default |
 | `--fail-on warning` | Confirmed warnings fail it too |
 | `--fail-on never` | Report only |
@@ -24,6 +25,28 @@ kubetraverse assess --input rendered.yaml --target profiles/target.json --namesp
 Handle the exit codes separately: 1 means that the policy failed, while 2 and 3 mean that there is no valid result. [All exit codes](quickstart.md#exit-codes)
 
 Start with `--fail-on never`, look at the results for a while, and tighten the policy afterwards.
+
+Do not read a pass in standard mode as proof. [Standard and strict mode](evidence-model.md#standard-and-strict-mode)
+
+## Only new problems
+
+An existing application often has known problems. To stop new ones without fixing the old ones first, compare the pull request with its base:
+
+```bash
+kubetraverse drift --base origin/main --head HEAD --input deploy --target profiles/target.json --output markdown
+```
+
+The checkout needs both commits, for example with `fetch-depth: 0`.
+
+## Scheduled checks
+
+[`examples/ci/github-monitor.yaml`](../examples/ci/github-monitor.yaml) runs [`monitor`](commands.md#monitor) every week and keeps its state in the cache. It notices when the profile, the rules or the manifests changed, and when the evidence is too old.
+
+## GitLab and GitOps
+
+[`examples/ci/gitlab-ci.yaml`](../examples/ci/gitlab-ci.yaml) is the same job for GitLab. It was not run on a GitLab server.
+
+With Argo CD or Flux, assess what they would apply: render the application in the pull request with the same Helm or Kustomize version, and run the job on the result before it is merged. KubeTraverse does not talk to either of them.
 
 ## Configuration file
 
@@ -40,6 +63,7 @@ Exclusions and suppressions name exactly one object. Wildcards are rejected, so 
 
 ## Formats
 
+- `html` is one file for people, without scripts or external resources.
 - `json` is the complete report, described by a [schema](schemas.md).
 - `markdown` fits a job summary or a merge request comment.
 - `sarif` fits code scanning. Uploading it sends file paths, object names and messages to that service.

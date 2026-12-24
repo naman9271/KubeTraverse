@@ -17,7 +17,9 @@ This page covers the command, its files and its release. It was last reviewed by
 | Input | Trust |
 |---|---|
 | Manifests | None. They can be malformed, huge or hostile |
-| Profiles, declarations, reports and configuration from others | None. They are parsed with the same limits and checked against a schema |
+| Profiles, declarations, reports, configuration, rule packs, passports, change sets and test results from others | None. They are parsed with the same limits and checked against a schema |
+| Image registries | None. Only hosts that you name are asked, and the size and time of an answer are limited |
+| Git repositories given to `drift` | None. Files are read from the object store, so nothing is checked out and no hook or filter runs |
 | API server responses | None. Size and structure are checked, and error texts are never repeated |
 | Kubeconfig | Full. It can name a program to run, so it must come from a trusted source |
 | The person who runs the command | Full |
@@ -38,6 +40,11 @@ This page covers the command, its files and its release. It was last reviewed by
 | Names contain terminal codes or Markdown | Control characters are escaped, and Markdown is escaped separately | AT-38, fuzzing |
 | A forbidden or failed request looks like a missing resource | Coverage is part of the data model, and only conclusive coverage can prove absence | AT-07 to AT-10 |
 | Someone edits a profile by accident | Digest, checked on every load | profile tests |
+| A rule pack runs code or takes forever | Rules are data: fixed operators on fields, with limits on their number and size | [pack tests](../internal/packs/packs_test.go), fuzzing |
+| A report runs script in a browser | All text is escaped, the page has no script, and its content policy blocks everything except its own style | [HTML test](../test/acceptance/advanced_test.go) with hostile names |
+| `images` is led to an internal address or leaks a token | Only named hosts are contacted, redirects to other hosts are refused, and tokens stay with their host | [registry tests](../internal/registry/registry_test.go) |
+| `sandbox` touches a real cluster | It only uses the cluster it created, with its own kubeconfig, and needs `--create-cluster` and one `--allow-image` for each image | [sandbox tests](../internal/sandbox/sandbox_test.go) |
+| Someone edits a passport | Digests of every part, and optionally a signature that you check with your own key | [passport tests](../internal/passport/passport_test.go) |
 | A dependency or release is replaced | Pinned modules and actions, checksums, bill of materials, provenance and a keyless signature | release workflow, not yet used |
 
 ## Remaining risks
@@ -47,6 +54,8 @@ This page covers the command, its files and its release. It was last reviewed by
 - **Admission webhooks run during a dry run.** They must declare that they have no side effects, but nothing enforces it.
 - **Names are not hidden.** Object names, class names, API groups and annotation keys appear in reports. This includes the values of the two annotations that name an Ingress or storage class. Do not put secrets in names.
 - **Sanitised manifests are not anonymous.** Review reports before you publish them.
+- **A sandbox runs container images.** kind is not a security boundary. Use only images that you trust.
+- **An unsigned passport proves consistency, not origin.** Anyone can create a new one with matching digests.
 - **A credential plugin runs with your rights.** This is how kubeconfig files work. The command prints a warning.
 
 ## Reporting

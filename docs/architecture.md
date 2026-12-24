@@ -25,7 +25,14 @@ KubeTraverse has two halves that share only file formats. One half talks to clus
 | `internal/rules/...` | The rules, one package for each category |
 | `internal/assess` | Runs the rules, applies the policy, groups root causes and builds the report |
 | `internal/compare` | Differences between profiles or reports |
-| `internal/report` | Text, Markdown and SARIF |
+| `internal/report` | Text, Markdown, SARIF, HTML and badges |
+| `internal/simulate`, `internal/patch`, `internal/remediate` | Apply changes in memory, assess again and suggest changes |
+| `internal/drift`, `internal/matrix`, `internal/impact`, `internal/plan`, `internal/lockin`, `internal/passport` | Views of one or more assessments. They add no compatibility decisions of their own |
+| `internal/packs`, `internal/rules/external` | Rule packs and imported test results |
+| `internal/batch` | Runs a fixed number of assessments at a time |
+| `internal/registry` | Asks image registries, only for `images` |
+| `internal/sandbox`, `internal/run` | Temporary cluster, and the only place that starts other programs |
+| `internal/controllers` | Recognises controllers by their image |
 | `internal/profile`, `internal/schema`, `internal/evidence` | Reading and merging profiles, schema checks, digests and safe text |
 | `internal/safety` | Transport guard, limits and retries |
 | `internal/cluster` | The only place that reads a kubeconfig and creates a client |
@@ -47,7 +54,7 @@ KubeTraverse has two halves that share only file formats. One half talks to clus
 ## Rules that the code must keep
 
 - Packages for the offline half must not import `net/http`, `os/exec` or a Kubernetes client. A test checks the imports.
-- Only `internal/cluster` opens a connection, and it always installs the guard. A test limits which packages may import HTTP or client code.
+- Only `internal/cluster` opens a connection to a cluster, and it always installs the guard. `internal/registry` is the only other package that opens connections. A test limits which packages may import HTTP or client code.
 - Rules are pure functions. They read no files, clocks or environment variables. The time is passed in.
 - Output has a fixed order. Two runs with the same input, evidence and time give the same bytes.
 - Text from outside is escaped before it is printed.

@@ -25,4 +25,4 @@ Option 1. A rule is a pure function that gets facts and the graph. It returns re
 
 ## Evidence
 
-29 rules in eight categories were written this way. A test checks that every rule has cases for each outcome it can produce.
+42 rules were written this way. A test checks that every rule has cases for each outcome it can produce.

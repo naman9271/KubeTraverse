@@ -42,7 +42,8 @@ Read an entry like this:
    | Option | Adds |
    |---|---|
    | `--namespace NAME` | Pod Security labels of that namespace |
-   | `--include-nodes` | Operating systems, architectures, device resources and topology keys, without node names |
+   | `--include-nodes` | Operating systems, architectures, sizes, zones, taints and device resources, without node names |
+   | `--include-controllers` | Whether well-known controllers, such as ingress-nginx or cert-manager, have ready replicas |
    | `--include-quotas` | ResourceQuota limits of the namespaces |
    | `--require SECTION` | Exit code 3 if that section is incomplete |
 
@@ -104,6 +105,10 @@ kubetraverse diff --before previous-report.json --after report.json
 
 A finding counts as `resolved` only if the later report has a passing result for the same check. If the evidence disappeared, it is `evidence_lost`. With `--fail-on blocker` the command exits with 1 when the later report has new or worse confirmed blockers that are not suppressed.
 
+## More
+
+[The other commands](commands.md) find new problems in a pull request, calculate the effect of a change, suggest fixes, assess many clusters at once, and more.
+
 ## Exit codes
 
 | Code | Meaning |
@@ -114,4 +119,4 @@ A finding counts as `resolved` only if the later report has a passing result for
 | 3 | An operation failed: connection, permission, required evidence or deadline |
 | 4 | Internal error. Please report it |
 
-`--fail-on` selects the severity that fails the run (`blocker`, `warning` or `never`). With `--unknown-policy fail`, unknown results of warning severity or higher fail it too. Standard output contains only the report, and messages go to standard error.
+`--fail-on` selects the severity that fails the run (`blocker`, `warning` or `never`). With `--unknown-policy fail`, unknown results of warning severity or higher fail it too, and with `--mode strict` every open question does. Standard output contains only the report, and messages go to standard error.

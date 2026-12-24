@@ -8,17 +8,21 @@ Only combinations that were run are listed as tested.
 |---|---|---|---|---|
 | kind | v1.37.0 | kind v0.33.0 | 2026-12-24 | all integration tests pass |
 | K3s | v1.37.4+k3s1 | k3d v5.9.0 | 2026-12-24 | all integration tests pass |
+| kind | v1.35.0 | kind v0.33.0 | 2026-12-24 | all integration tests pass |
+| k0s | v1.34.2+k0s | the k0s container image | 2026-12-24 | all integration tests pass |
+| K3s | v1.30.14+k3s1 | k3d v5.9.0 | 2026-12-24 | all integration tests pass except one: its manifest uses a zero-second sleep hook, which this version rejects. The tool reported the rejection correctly |
 
 Other distributions, including managed cloud clusters and OpenShift, were not tested. `snapshot` uses only stable upstream APIs, so it may work there. Please report what you see.
 
-Older servers were not tested either. The collector asks for `v1` of the storage, networking and node APIs. If a server does not offer that version, the section is recorded as `not_served`.
+Servers older than v1.30 were not tested either. The collector asks for `v1` of the storage, networking and node APIs. If a server does not offer that version, the section is recorded as `not_served`.
 
 ## Platforms
 
 | Platform | Status |
 |---|---|
 | Linux amd64 | tested |
-| Linux arm64, macOS amd64 and arm64 | built, not run |
+| macOS arm64 | unit tests and demo run on GitHub for commit `8747498` |
+| Linux arm64, macOS amd64 | built, not run |
 | Windows | not built |
 
 ## Build and tools

@@ -28,14 +28,19 @@ lint:
 vuln:
 	GOTOOLCHAIN=$$(go env GOVERSION) go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
-.PHONY: fuzz
-fuzz:
-	go test ./internal/input -run '^$$' -fuzz '^FuzzLoad$$' -fuzztime $${FUZZTIME:-30s}
-	go test ./internal/input -run '^$$' -fuzz '^FuzzYAMLMatchesKubernetes$$' -fuzztime $${FUZZTIME:-30s}
-	go test ./internal/evidence -run '^$$' -fuzz '^FuzzSafeText$$' -fuzztime $${FUZZTIME:-30s}
-	go test ./internal/assess -run '^$$' -fuzz '^FuzzAssess$$' -fuzztime $${FUZZTIME:-30s}
-	go test ./internal/packs -run '^$$' -fuzz '^FuzzPack$$' -fuzztime $${FUZZTIME:-30s}
-	go test ./internal/simulate -run '^$$' -fuzz '^FuzzChangeSet$$' -fuzztime $${FUZZTIME:-30s}
+FUZZ_TARGETS := \
+	fuzz/input/FuzzLoad \
+	fuzz/input/FuzzYAMLMatchesKubernetes \
+	fuzz/evidence/FuzzSafeText \
+	fuzz/assess/FuzzAssess \
+	fuzz/packs/FuzzPack \
+	fuzz/simulate/FuzzChangeSet
+
+.PHONY: fuzz $(FUZZ_TARGETS)
+fuzz: $(FUZZ_TARGETS)
+
+$(FUZZ_TARGETS): fuzz/%:
+	go test ./internal/$(*D) -run '^$$' -fuzz '^$(*F)$$' -fuzztime $${FUZZTIME:-30s}
 
 .PHONY: docs
 docs:

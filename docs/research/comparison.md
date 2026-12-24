@@ -50,6 +50,22 @@ Kubeconform and Pluto had nothing to report for these files, which is correct: t
 
 The first two fixtures were also deployed. On both clusters the claim stayed `Pending` with the event `storageclass.storage.k8s.io "gp3" not found`, and the Ingress received an address on K3s only.
 
+## Five small applications on K3s
+
+A second round used one small manifest for each kind of problem. The question was what each tool says about K3s v1.37 before a move from kind v1.37.
+
+| Tool | StorageClass `standard` | PriorityClass `urgent` | RuntimeClass `move-runtime` | `policy/v1beta1` budget | Nothing wrong |
+|---|---|---|---|---|---|
+| Pluto v5.24.7, KubePug v1.7.1 | – | – | – | found | – |
+| Kubeconform v0.8.0 | – | – | – | no schema | valid |
+| Crane v0.11.1 `validate` | – | – | – | found | passes |
+| kubeport, `k3s:1.34` | found, with a fix | – | – | found, with a fix | notes |
+| KubeTraverse | blocker | blocker | blocker | blocker | no blocker, and a note that the namespace does not exist yet |
+
+On K3s the first three did not start and the API server refused the fourth. The first three ran on kind. KubePug was downloaded without a published checksum to compare with.
+
+**Velero v1.19.0** was tried with the application that needs `standard`. Without a mapping the restore reported `Completed`, while the claim stayed `Pending` with `storageclass "standard" not found`. With the ConfigMap from `remediate --format velero` the claim was bound and the application ran. The two tools fit together: Velero moves the data, and KubeTraverse shows before the restore what has to be mapped.
+
 ## What this shows
 
 **A well-kept kubeport profile finds most of the same problems**, and kubeport can also fix them. For a chart that has to run on several distributions, it is the better choice.
@@ -66,4 +82,4 @@ This may not last. The [founding document](https://github.com/vikozs/kubeport/bl
 
 ## Limits of this comparison
 
-The author of KubeTraverse chose the fixtures. The newest built-in kubeport profiles are for Kubernetes 1.34, while the clusters ran 1.37. For Crane only `validate` was tried. Velero, Kyverno, OPA and Sonobuoy were not run, because they solve other problems: backups, general policy and conformance.
+The author of KubeTraverse chose the fixtures. The newest built-in kubeport profiles are for Kubernetes 1.34, while the clusters ran 1.37. For Crane only `validate` was tried. The results of the second round are summarised here, and its full output is not stored. Kyverno, OPA and Sonobuoy were not run, because they solve other problems: general policy and conformance.
