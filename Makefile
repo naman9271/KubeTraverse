@@ -33,6 +33,9 @@ fuzz:
 	go test ./internal/input -run '^$$' -fuzz '^FuzzLoad$$' -fuzztime $${FUZZTIME:-30s}
 	go test ./internal/input -run '^$$' -fuzz '^FuzzYAMLMatchesKubernetes$$' -fuzztime $${FUZZTIME:-30s}
 	go test ./internal/evidence -run '^$$' -fuzz '^FuzzSafeText$$' -fuzztime $${FUZZTIME:-30s}
+	go test ./internal/assess -run '^$$' -fuzz '^FuzzAssess$$' -fuzztime $${FUZZTIME:-30s}
+	go test ./internal/packs -run '^$$' -fuzz '^FuzzPack$$' -fuzztime $${FUZZTIME:-30s}
+	go test ./internal/simulate -run '^$$' -fuzz '^FuzzChangeSet$$' -fuzztime $${FUZZTIME:-30s}
 
 .PHONY: docs
 docs:
@@ -59,8 +62,8 @@ examples: build
 offline:
 	integration/offline.sh
 
-.PHONY: integration-kind integration-k3s
-integration-kind integration-k3s: integration-%:
+.PHONY: integration-kind integration-k3s integration-k0s
+integration-kind integration-k3s integration-k0s: integration-%:
 	integration/cluster.sh up $*
 	status=0; integration/cluster.sh test $* || status=$$?; integration/cluster.sh down $*; exit $$status
 

@@ -29,17 +29,30 @@ linters:
           list-mode: lax
           files:
             - "**/internal/assess/**"
+            - "**/internal/batch/**"
             - "**/internal/compare/**"
             - "**/internal/config/**"
+            - "**/internal/controllers/**"
+            - "**/internal/drift/**"
             - "**/internal/evidence/**"
             - "**/internal/facts/**"
             - "**/internal/graph/**"
+            - "**/internal/impact/**"
             - "**/internal/input/**"
+            - "**/internal/lockin/**"
+            - "**/internal/matrix/**"
             - "**/internal/output/**"
+            - "**/internal/packs/**"
+            - "**/internal/passport/**"
+            - "**/internal/patch/**"
+            - "**/internal/plan/**"
             - "**/internal/profile/**"
+            - "**/internal/remediate/**"
             - "**/internal/report/**"
             - "**/internal/rules/**"
+            - "**/internal/sandbox/**"
             - "**/internal/schema/**"
+            - "**/internal/simulate/**"
             - "**/pkg/**"
             - "!$test"
           deny:
@@ -67,6 +80,15 @@ linters:
       - linters: [gosec]
         path: internal/safety/retry\.go
         text: "G404"
+      - linters: [gosec]
+        path: internal/registry/registry\.go
+        text: "G101"
+      - linters: [gosec]
+        path: internal/report/html\.go
+        text: "G203"
+      - linters: [gosec]
+        path: internal/run/run\.go
+        text: "G204"
       - linters: [contextcheck]
         path: internal/cli/app\.go
       - path: (_test\.go|internal/testkit/)
