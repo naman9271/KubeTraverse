@@ -1,0 +1,167 @@
+KubeTraverse 0.1.0-dev, ruleset 0.1.0
+Input   3 objects from 1 file, digest sha256:8b5fd1e280bb
+
+Target  target, collected 2026-12-20T10:00:00Z, coverage complete
+
+BLOCKER  KT-API-002  API example.test/v1/Widget
+  Custom kind example.test/v1/Widget is not served by the target and the supplied manifests do not
+  define it.
+  at    stdin:20 /apiVersion
+  path  Widget/w
+  from  ev-api, ev-manifests
+  next  Install the operator or CustomResourceDefinition that provides this kind, then collect the
+        evidence again.
+  id    kt-52e5bb17f016600f4a353968 KT-API-002 Widget/w
+
+BLOCKER  KT-STOR-001  StorageClass/gp3
+  StorageClass "gp3" is not present in the complete target inventory. The target offers: local-path.
+  at    stdin:13 /spec/volumeClaimTemplates/0/spec/storageClassName
+  path  StatefulSet/demo/db -> PVC template/data -> StorageClass/gp3
+  from  ev-manifests, ev-storage
+  next  Choose and validate a target class with equivalent required capabilities; plan data transfer
+        separately.
+  note  Pre-created PersistentVolumes on the target that use this class name were not inspected.
+  note  No volume provisioning, attachment or data restore was attempted.
+  id    kt-95c16b0f66afefb124944e79 KT-STOR-005 StatefulSet/demo/db
+  id    kt-fd5948b9c368124473f784b4 KT-STOR-001 StatefulSet/demo/db
+
+UNKNOWN  KT-NET-003  LoadBalancer implementation
+  The Service needs a load balancer, and the target implementation is unknown: no implementation
+  evidence was supplied.
+  at    stdin:18 /spec/type
+  path  Service/demo/db -> LoadBalancer implementation
+  from  ev-manifests
+  gap   loadBalancer: unknown
+  next  Create a test Service of type LoadBalancer on a non-production target or ask its operator,
+        then record the answer as a declaration.
+  note  Address allocation and reachability were not tested.
+  id    kt-06e912d5c7211159614911a2 KT-NET-003 Service/demo/db
+
+UNKNOWN  KT-STOR-004  storage modes of StorageClass/gp3
+  Whether StorageClass "gp3" supports ReadWriteOnce with volume mode Filesystem is unknown; the
+  StorageClass API does not report it.
+  at    stdin:13 /spec/volumeClaimTemplates/0/spec/accessModes
+  path  StatefulSet/demo/db -> PVC template/data -> StorageClass/gp3
+  from  ev-manifests
+  gap   storageClass support for gp3: not declared
+  next  Check the driver documentation and record the supported modes in a declaration.
+  id    kt-104e4e2b743c605098c3d789 KT-STOR-004 StatefulSet/demo/db
+
+PASS     KT-ADM-001  StatefulSet/demo/db /spec/template/spec
+PASS     KT-ADM-004  StatefulSet/demo/db /spec/template/spec/containers
+PASS     KT-API-001  StatefulSet/demo/db /apiVersion
+PASS     KT-API-001  Service/demo/db /apiVersion
+PASS     KT-EVID-001  CapabilityProfile/target /collectedAt
+PASS     KT-EVID-001  CapabilityProfile/target /coverage/apiDiscovery
+PASS     KT-EVID-001  CapabilityProfile/target /coverage/namespacePolicies
+PASS     KT-EVID-001  CapabilityProfile/target /coverage/resourceQuotas
+PASS     KT-EVID-001  CapabilityProfile/target /coverage/serverVersion
+PASS     KT-EVID-001  CapabilityProfile/target /coverage/storageClasses
+PASS     KT-GRAPH-001  StatefulSet/demo/db /spec/serviceName
+
+Summary target
+  blocker root causes  2
+  confirmed findings   2 blocker, 1 warning, 0 information
+  unknown              0 blocker, 1 warning, 1 information
+  passed checks        11
+
+Target  restricted, collected 2026-12-20T10:00:00Z, coverage partial
+
+BLOCKER  KT-API-002  API example.test/v1/Widget
+  Custom kind example.test/v1/Widget is not served by the target and the supplied manifests do not
+  define it.
+  at    stdin:20 /apiVersion
+  path  Widget/w
+  from  ev-api, ev-manifests
+  next  Install the operator or CustomResourceDefinition that provides this kind, then collect the
+        evidence again.
+  id    kt-f229811ad4f43069e88fde08 KT-API-002 Widget/w
+
+UNKNOWN  KT-NET-003  LoadBalancer implementation
+  The Service needs a load balancer, and the target implementation is unknown: no implementation
+  evidence was supplied.
+  at    stdin:18 /spec/type
+  path  Service/demo/db -> LoadBalancer implementation
+  from  ev-manifests
+  gap   loadBalancer: unknown
+  next  Create a test Service of type LoadBalancer on a non-production target or ask its operator,
+        then record the answer as a declaration.
+  note  Address allocation and reachability were not tested.
+  id    kt-e85edef615e2cb6bf6f20d39 KT-NET-003 Service/demo/db
+
+UNKNOWN  KT-STOR-001  StorageClass/gp3
+  Whether StorageClass "gp3" exists on the target is unknown: the collector was not permitted to
+  read this inventory.
+  at    stdin:13 /spec/volumeClaimTemplates/0/spec/storageClassName
+  path  StatefulSet/demo/db -> PVC template/data -> StorageClass/gp3
+  from  ev-manifests, ev-storage
+  gap   storageClasses: forbidden
+  next  Collect the StorageClass inventory with a role that may list storageclasses.
+  note  No volume provisioning, attachment or data restore was attempted.
+  id    kt-7165ccd2c420105e7903e2e9 KT-STOR-001 StatefulSet/demo/db
+  id    kt-8b507a28fa9470c5cbb148fa KT-STOR-005 StatefulSet/demo/db
+
+UNKNOWN  KT-EVID-001  evidence section storageClasses
+  Coverage of storageClasses is forbidden, so results that depend on it can be unknown.
+  path  CapabilityProfile/restricted
+  from  ev-storage
+  gap   storageClasses: forbidden
+  next  Collect this section again with a role that may read it.
+  id    kt-f06dc2109cd29b7519fbde03 KT-EVID-001 CapabilityProfile/restricted
+
+UNKNOWN  KT-STOR-004  storage modes of StorageClass/gp3
+  Whether StorageClass "gp3" supports ReadWriteOnce with volume mode Filesystem is unknown; the
+  StorageClass API does not report it.
+  at    stdin:13 /spec/volumeClaimTemplates/0/spec/accessModes
+  path  StatefulSet/demo/db -> PVC template/data -> StorageClass/gp3
+  from  ev-manifests
+  gap   storageClass support for gp3: not declared
+  next  Check the driver documentation and record the supported modes in a declaration.
+  id    kt-f273a097af0b360cbefa7057 KT-STOR-004 StatefulSet/demo/db
+
+PASS     KT-ADM-001  StatefulSet/demo/db /spec/template/spec
+PASS     KT-ADM-004  StatefulSet/demo/db /spec/template/spec/containers
+PASS     KT-API-001  StatefulSet/demo/db /apiVersion
+PASS     KT-API-001  Service/demo/db /apiVersion
+PASS     KT-EVID-001  CapabilityProfile/restricted /collectedAt
+PASS     KT-EVID-001  CapabilityProfile/restricted /coverage/apiDiscovery
+PASS     KT-EVID-001  CapabilityProfile/restricted /coverage/namespacePolicies
+PASS     KT-EVID-001  CapabilityProfile/restricted /coverage/resourceQuotas
+PASS     KT-EVID-001  CapabilityProfile/restricted /coverage/serverVersion
+PASS     KT-GRAPH-001  StatefulSet/demo/db /spec/serviceName
+
+Summary restricted
+  blocker root causes  1
+  confirmed findings   1 blocker, 0 warning, 0 information
+  unknown              0 blocker, 4 warning, 1 information
+  passed checks        10
+
+Not assessed
+  Widget/w: Only the availability of this custom kind was checked. Its specification was not
+  interpreted.
+
+Matrix
+  admission
+    target        2 checks passed
+    restricted    2 checks passed
+  api
+    target        1 blocker
+    restricted    1 blocker
+  dependency
+    target        1 check passed
+    restricted    1 check passed
+  evidence
+    target        6 checks passed
+    restricted    1 unknown
+  networking
+    target        1 unknown
+    restricted    1 unknown
+  storage
+    target        1 blocker, 1 warning, 1 unknown
+    restricted    3 unknown
+
+Policy: failed (fail on blocker, unknown results: report)
+  target: confirmed findings at or above blocker: 2
+  restricted: confirmed findings at or above blocker: 1
+Results describe the supplied manifests and evidence only. They do not certify that a workload will
+run.

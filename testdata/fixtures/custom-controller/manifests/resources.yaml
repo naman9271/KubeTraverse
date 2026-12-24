@@ -1,0 +1,13 @@
+apiVersion: fixtures.example.test/v1
+kind: Backup
+metadata:
+  name: nightly
+  namespace: demo
+spec:
+  schedule: "0 2 * * *"
+---
+apiVersion: other.example.test/v1
+kind: Restore
+metadata:
+  name: undefined-kind
+  namespace: demo

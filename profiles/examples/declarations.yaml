@@ -1,0 +1,23 @@
+schemaVersion: 0.1.0
+kind: CapabilityDeclarations
+declarations:
+  - id: decl-load-balancer
+    capability: loadBalancer
+    available: true
+    provider: servicelb
+    reason: A test Service of type LoadBalancer received an address
+    source: Example operator note
+    confidence: medium
+    declaredAt: "2026-12-20T00:00:00Z"
+    expiresAt: "2027-12-20T00:00:00Z"
+  - id: decl-local-path-modes
+    capability: storageClass
+    subject: local-path
+    available: true
+    accessModes: [ReadWriteOnce, ReadWriteOncePod]
+    volumeModes: [Filesystem]
+    reason: Modes listed in the driver documentation
+    source: https://github.com/rancher/local-path-provisioner
+    confidence: medium
+    declaredAt: "2026-12-20T00:00:00Z"
+    expiresAt: "2027-12-20T00:00:00Z"
