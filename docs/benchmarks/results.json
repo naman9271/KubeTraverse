@@ -1,0 +1,144 @@
+{
+  "goVersion": "go1.27.5",
+  "os": "linux",
+  "arch": "amd64",
+  "cpu": "12th Gen Intel(R) Core(TM) i5-12450HX",
+  "cpus": 12,
+  "results": [
+    {
+      "objects": 100,
+      "inputBytes": 19138,
+      "findings": 267,
+      "reportBytes": 285550,
+      "runs": 9,
+      "phases": {
+        "assess": {
+          "median": "9.2ms",
+          "min": "8.59ms",
+          "max": "12.1ms"
+        },
+        "endToEnd": {
+          "median": "14.62ms",
+          "min": "12.78ms",
+          "max": "15.92ms"
+        },
+        "graph": {
+          "median": "550µs",
+          "min": "330µs",
+          "max": "1.09ms"
+        },
+        "json": {
+          "median": "1.81ms",
+          "min": "1.59ms",
+          "max": "2.18ms"
+        },
+        "parse": {
+          "median": "2.91ms",
+          "min": "2.02ms",
+          "max": "3.86ms"
+        },
+        "rules": {
+          "median": "1.08ms",
+          "min": "780µs",
+          "max": "1.56ms"
+        },
+        "sarif": {
+          "median": "490µs",
+          "min": "390µs",
+          "max": "860µs"
+        }
+      },
+      "allocatedBytesMedian": 9345200
+    },
+    {
+      "objects": 1000,
+      "inputBytes": 193506,
+      "findings": 2607,
+      "reportBytes": 2711353,
+      "runs": 9,
+      "phases": {
+        "assess": {
+          "median": "80.54ms",
+          "min": "78.47ms",
+          "max": "84.21ms"
+        },
+        "endToEnd": {
+          "median": "121.86ms",
+          "min": "118.2ms",
+          "max": "126.37ms"
+        },
+        "graph": {
+          "median": "4.81ms",
+          "min": "3.94ms",
+          "max": "6.73ms"
+        },
+        "json": {
+          "median": "13.11ms",
+          "min": "12.64ms",
+          "max": "14.29ms"
+        },
+        "parse": {
+          "median": "26.89ms",
+          "min": "24.32ms",
+          "max": "32.25ms"
+        },
+        "rules": {
+          "median": "6.21ms",
+          "min": "4.96ms",
+          "max": "7.41ms"
+        },
+        "sarif": {
+          "median": "3.5ms",
+          "min": "2.61ms",
+          "max": "4.58ms"
+        }
+      },
+      "allocatedBytesMedian": 93308304
+    },
+    {
+      "objects": 10000,
+      "inputBytes": 1956986,
+      "findings": 26007,
+      "reportBytes": 27100910,
+      "runs": 9,
+      "phases": {
+        "assess": {
+          "median": "781.73ms",
+          "min": "771.57ms",
+          "max": "796.4ms"
+        },
+        "endToEnd": {
+          "median": "1.14699s",
+          "min": "1.13787s",
+          "max": "1.16637s"
+        },
+        "graph": {
+          "median": "53.36ms",
+          "min": "49.11ms",
+          "max": "57.51ms"
+        },
+        "json": {
+          "median": "136.24ms",
+          "min": "120.98ms",
+          "max": "142.08ms"
+        },
+        "parse": {
+          "median": "231.85ms",
+          "min": "228.98ms",
+          "max": "242.38ms"
+        },
+        "rules": {
+          "median": "67.62ms",
+          "min": "63.16ms",
+          "max": "70.02ms"
+        },
+        "sarif": {
+          "median": "27.71ms",
+          "min": "26.3ms",
+          "max": "30.39ms"
+        }
+      },
+      "allocatedBytesMedian": 967670304
+    }
+  ]
+}
