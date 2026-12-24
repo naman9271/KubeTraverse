@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: d, annotations: {kubectl.kubernetes.io/last-applied-configuration: "{}"}}
+spec:
+  replicas: 0
+  paused: false
+  minReadySeconds: 0
+  strategy: {type: RollingUpdate, rollingUpdate: {maxUnavailable: 0}}
+  selector: {matchLabels: {app: d}}
+  template:
+    metadata: {labels: {app: d}, annotations: {}}
+    spec:
+      hostNetwork: false
+      automountServiceAccountToken: false
+      nodeSelector: {}
+      tolerations: []
+      affinity: {podAntiAffinity: {preferredDuringSchedulingIgnoredDuringExecution: [{weight: 1, podAffinityTerm: {topologyKey: kubernetes.io/hostname, labelSelector: {}, namespaceSelector: {}}}]}}
+      topologySpreadConstraints: [{maxSkew: 1, topologyKey: kubernetes.io/hostname, whenUnsatisfiable: ScheduleAnyway, labelSelector: {matchLabels: {app: d}}}]
+      initContainers: [{name: i, image: "x:1", restartPolicy: Always}]
+      containers:
+        - name: a
+          image: x
+          tty: false
+          stdin: false
+          env: [{name: E, value: ""}, {name: P, valueFrom: {fieldRef: {fieldPath: metadata.name}}}, {name: R, valueFrom: {resourceFieldRef: {resource: limits.cpu}}}]
+          ports: [{containerPort: 80, hostPort: 0, name: http}]
+          resources: {limits: {cpu: 0.5, memory: 128Mi}}
+          securityContext: {readOnlyRootFilesystem: false, capabilities: {drop: [ALL], add: []}}
+          livenessProbe: {httpGet: {port: 80}, initialDelaySeconds: 0}
+          readinessProbe: {grpc: {port: 9000}}
+          lifecycle: {preStop: {httpGet: {port: 80}}, postStart: {sleep: {seconds: 0}}}
+          volumeMounts: [{name: c, mountPath: /c, readOnly: false, subPath: ""}]
+      volumes:
+        - {name: c, configMap: {name: c}}
+        - {name: e, emptyDir: {}}
+        - {name: vn}
+        - {name: vn2, emptyDir: }
+        - {name: s, secret: {secretName: s, optional: false}}
+        - {name: h, hostPath: {path: /x}}
+        - {name: p, projected: {sources: [{serviceAccountToken: {path: t}}, {downwardAPI: {items: [{path: a, fieldRef: {fieldPath: metadata.name}}]}}, {configMap: {name: x}}]}}
+        - {name: q, ephemeral: {volumeClaimTemplate: {spec: {accessModes: [ReadWriteOnce], storageClassName: "", resources: {requests: {storage: 1Gi}}}}}}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: ss}
+spec:
+  serviceName: x
+  selector: {matchLabels: {app: ss}}
+  updateStrategy: {type: RollingUpdate, rollingUpdate: {partition: 0}}
+  template: {metadata: {labels: {app: ss}}, spec: {containers: [{name: a, image: "x:latest"}]}}
+  volumeClaimTemplates: [{metadata: {name: v}, spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 1024Mi}}}}]
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata: {name: ds}
+spec: {selector: {matchLabels: {app: ds}}, template: {metadata: {labels: {app: ds}}, spec: {hostPID: false, containers: [{name: a, image: x}]}}}
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: j}
+spec: {backoffLimit: 0, suspend: false, template: {spec: {restartPolicy: Never, containers: [{name: a, image: x}]}}}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: cj}
+spec: {schedule: "0 0 * * *", suspend: false, failedJobsHistoryLimit: 0, jobTemplate: {spec: {template: {spec: {restartPolicy: Never, containers: [{name: a, image: x}]}}}}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: svc}
+spec: {clusterIP: "", publishNotReadyAddresses: false, selector: {app: d}, type: NodePort, ports: [{port: 80, name: w, nodePort: 0}, {port: 81, name: x, targetPort: http}]}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: c, labels: {}}
+immutable: false
+data: {a: b}
