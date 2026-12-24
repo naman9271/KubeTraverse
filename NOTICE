@@ -1,0 +1,15 @@
+KubeTraverse
+Copyright 2026 The KubeTraverse Authors
+
+Licensed under the Apache License, Version 2.0.
+
+internal/rules/api/lifecycle.json is derived from the API lifecycle markers in
+k8s.io/api (Copyright The Kubernetes Authors, Apache License 2.0) and from the
+Kubernetes deprecated API migration guide (CC BY 4.0).
+
+testdata/schemas/sarif-schema-2.1.0.json is the schema of the OASIS standard
+Static Analysis Results Interchange Format (SARIF) Version 2.1.0,
+Copyright OASIS Open. It is used by the tests and is not part of the binary.
+
+Licences of the modules that are linked into the binary are listed in
+THIRD_PARTY_LICENSES.txt.
