@@ -159,7 +159,7 @@ func SARIF(r *contract.Report, catalog []rules.Rule) any {
 			RuleID: f.RuleID, RuleIndex: i, Kind: kind, Level: level, Message: sarifText{text}, Locations: []sarifLocation{at},
 			PartialFingerprints: map[string]string{"kubetraverseFindingId/v1": f.ID},
 			Properties: map[string]any{
-				"outcome": string(f.Outcome), "severity": string(f.Severity), "targetProfile": f.TargetProfile, "evidenceIds": f.EvidenceIDs, "rootCauseId": f.RootCauseID,
+				"outcome": string(f.Outcome), "severity": string(f.Severity), "confidence": string(f.Confidence), "targetProfile": f.TargetProfile, "evidenceIds": f.EvidenceIDs, "rootCauseId": f.RootCauseID,
 			},
 		}
 		if len(f.DependencyPath) > 0 {
@@ -173,11 +173,18 @@ func SARIF(r *contract.Report, catalog []rules.Rule) any {
 		}
 		results = append(results, result)
 	}
+	properties := map[string]any{"inputDigest": r.Input.Digest, "findingsDigest": r.FindingsDigest, "limitations": r.Limitations, "policy": r.Policy}
+	if len(r.Skipped) > 0 {
+		properties["notAssessed"] = r.Skipped
+	}
+	if len(r.Suppressions) > 0 {
+		properties["suppressions"] = r.Suppressions
+	}
 	return sarifLog{Schema: sarifSchema, Version: "2.1.0", Runs: []sarifRun{{
 		Tool:              sarifTool{Driver: driver},
 		AutomationDetails: sarifID{ID: "kubetraverse/assess"},
 		ColumnKind:        "unicodeCodePoints",
 		Results:           results,
-		Properties:        map[string]any{"inputDigest": r.Input.Digest, "findingsDigest": r.FindingsDigest, "limitations": r.Limitations},
+		Properties:        properties,
 	}}}
 }

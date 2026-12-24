@@ -21,12 +21,15 @@ func Markdown(r *contract.Report) []byte {
 	if !r.Policy.Passed {
 		verdict = "failed"
 	}
-	w.line("Policy %s: fail on %s, unknown results %s.", verdict, md(r.Policy.FailOn), md(r.Policy.UnknownPolicy))
+	w.line("Policy %s: %sfail on %s, unknown results %s.", verdict, md(mode(r)), md(r.Policy.FailOn), md(r.Policy.UnknownPolicy))
 	w.blank()
 	for _, reason := range r.Policy.Reasons {
 		w.line("- %s", md(reason))
 	}
-	if len(r.Policy.Reasons) > 0 {
+	for _, note := range r.Policy.Notes {
+		w.line("- Note: %s", md(note))
+	}
+	if len(r.Policy.Reasons)+len(r.Policy.Notes) > 0 {
 		w.blank()
 	}
 	w.line("This report describes the supplied manifests and evidence only. It does not certify that a workload will run, and unknown results are not successes.")
@@ -98,6 +101,9 @@ func Markdown(r *contract.Report) []byte {
 			w.line("- Rules: %s", md(rulesSeen))
 			if at := location(f.Origin); at != "" {
 				w.line("- Location: %s, field %s", md(at), md(f.Field))
+			}
+			if f.Confidence != "" {
+				w.line("- Confidence: %s", md(string(f.Confidence)))
 			}
 			w.line("- Evidence: %s", md(strings.Join(f.EvidenceIDs, ", ")))
 			if len(f.MissingEvidence) > 0 {

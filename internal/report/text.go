@@ -46,12 +46,22 @@ func Text(r *contract.Report, opts TextOptions) []byte {
 	if !r.Policy.Passed {
 		verdict = "failed"
 	}
-	w.line("Policy: %s (fail on %s, unknown results: %s)", verdict, r.Policy.FailOn, r.Policy.UnknownPolicy)
+	w.line("Policy: %s (%sfail on %s, unknown results: %s)", verdict, mode(r), r.Policy.FailOn, r.Policy.UnknownPolicy)
 	for _, reason := range r.Policy.Reasons {
 		w.line("  %s", evidence.SafeText(reason))
 	}
+	for _, note := range r.Policy.Notes {
+		w.line("  note: %s", evidence.SafeText(note))
+	}
 	w.wrap("", "Results describe the supplied manifests and evidence only. They do not certify that a workload will run.")
 	return w.bytes()
+}
+
+func mode(r *contract.Report) string {
+	if r.Policy.Mode == "" {
+		return ""
+	}
+	return evidence.SafeText(r.Policy.Mode) + " mode, "
 }
 
 func textTarget(w *writer, r *contract.Report, t contract.TargetSummary, findings map[string]contract.Finding, opts TextOptions) {
@@ -87,6 +97,9 @@ func textTarget(w *writer, r *contract.Report, t contract.TargetSummary, finding
 		}
 		if len(f.EvidenceIDs) > 0 && opts.Verbose {
 			w.line("  from  %s", evidence.SafeText(strings.Join(f.EvidenceIDs, ", ")))
+		}
+		if f.Confidence != "" && f.Outcome != contract.OutcomeUnknown && f.Confidence != contract.ConfidenceHigh {
+			w.line("  confidence %s", f.Confidence)
 		}
 		if len(f.MissingEvidence) > 0 {
 			w.wrap("  gap   ", strings.Join(f.MissingEvidence, "; "))

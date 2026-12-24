@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src '{{.StyleHash}}'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portability report</title>
+<style>{{.Style}}</style>
+</head>
+<body>
+<header>
+<h1>Portability report</h1>
+<p>{{.Report.Input.Objects}} objects, assessed {{.Report.AssessedAt}} with KubeTraverse {{.Report.Tool.Version}}, ruleset {{.Report.Tool.RulesetVersion}}</p>
+<p class="verdict {{if .Report.Policy.Passed}}ok{{else}}blocker{{end}}">Policy {{if .Report.Policy.Passed}}passed{{else}}failed{{end}}: {{.Report.Policy.Mode}} mode, fail on {{.Report.Policy.FailOn}}, unknown results: {{.Report.Policy.UnknownPolicy}}</p>
+{{range .Report.Policy.Reasons}}<p>{{.}}</p>{{end}}
+{{range .Report.Policy.Notes}}<p class="note">Note: {{.}}</p>{{end}}
+</header>
+<main>
+<section aria-labelledby="targets"><h2 id="targets">Targets</h2>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Target</th><th scope="col">Result</th><th scope="col">Blockers</th><th scope="col">Warnings</th><th scope="col">Unknown</th><th scope="col">Passed</th><th scope="col">Evidence</th></tr></thead>
+<tbody>{{range .Targets}}<tr><th scope="row">{{.Name}}</th><td><span class="tag {{.Class}}">{{.Verdict}}</span></td><td>{{.Blockers}}</td><td>{{.Warnings}}</td><td>{{.Unknown}}</td><td>{{.Passed}}</td><td>{{.Evidence}}</td></tr>{{end}}</tbody>
+</table></div></section>
+{{if .Rows}}<section aria-labelledby="matrix"><h2 id="matrix">Requirements</h2>
+<div class="scroll"><table><thead><tr><th scope="col">Requirement</th>{{range .Heads}}<th scope="col">{{.}}</th>{{end}}</tr></thead>
+<tbody>{{range .Rows}}<tr><th scope="row">{{.Requirement}}</th>{{range .Cells}}<td><span class="tag {{.Class}}">{{.Text}}</span></td>{{end}}</tr>{{end}}</tbody></table></div>
+{{if .MoreRows}}<p>{{.MoreRows}} more requirements are in the JSON report.</p>{{end}}</section>{{end}}
+<section aria-labelledby="findings"><h2 id="findings">Findings</h2>
+{{range .Groups}}<h3>{{.Target}}</h3>
+{{range .Causes}}<details{{if .Open}} open{{end}}><summary><span class="tag {{.Class}}">{{.Label}}</span> <code>{{.Rule}}</code> {{.Requirement}}</summary>
+<p>{{.Message}}</p>
+<dl>
+{{if .At}}<dt>Where</dt><dd>{{.At}} <code>{{.Field}}</code></dd>{{end}}
+{{if .Confidence}}<dt>Confidence</dt><dd>{{.Confidence}}</dd>{{end}}
+{{if .Evidence}}<dt>Evidence</dt><dd>{{.Evidence}}</dd>{{end}}
+{{if .Missing}}<dt>Missing</dt><dd>{{.Missing}}</dd>{{end}}
+{{if .Remediation}}<dt>Next</dt><dd>{{.Remediation}}</dd>{{end}}
+{{if .Paths}}<dt>Affected</dt><dd><ul>{{range .Paths}}<li>{{.}}</li>{{end}}</ul></dd>{{end}}
+</dl></details>{{else}}<p>No failed or unknown result.</p>{{end}}
+{{if .More}}<p>{{.More}} more root causes are in the JSON report.</p>{{end}}{{end}}</section>
+{{with .Impact}}{{if .Dependencies}}<section aria-labelledby="impact"><h2 id="impact">Shared external dependencies</h2>
+<div class="scroll"><table><thead><tr><th scope="col">Dependency</th><th scope="col">Workloads that need it</th><th scope="col">Confirmed</th><th scope="col">Potential</th></tr></thead>
+<tbody>{{range .Dependencies}}<tr><th scope="row">{{.Dependency}}</th><td>{{.Workloads}} of {{$.Impact.TotalWorkloads}}</td><td>{{.Confirmed}}</td><td>{{.Potential}}</td></tr>{{end}}</tbody></table></div></section>{{end}}{{end}}
+{{with .Picture}}<section aria-labelledby="graph"><h2 id="graph">Dependencies</h2>
+<div class="scroll"><svg role="img" aria-label="Dependency graph" width="{{.Width}}" height="{{.Height}}" viewBox="0 0 {{.Width}} {{.Height}}">
+{{range .Lines}}<line class="{{.Class}}" x1="{{.X1}}" y1="{{.Y1}}" x2="{{.X2}}" y2="{{.Y2}}"/>{{end}}
+{{range .Boxes}}<g><title>{{.Full}}</title><rect class="{{.Class}}" x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="24" rx="4"/><text x="{{.TX}}" y="{{.TY}}">{{.Text}}</text></g>{{end}}
+</svg></div><p class="note">Solid boxes are in the manifests. Dashed boxes are expected on the target. Dotted lines are optional or inferred.</p></section>{{end}}
+{{if .GraphNote}}<section aria-labelledby="graph"><h2 id="graph">Dependencies</h2><p>{{.GraphNote}}</p></section>{{end}}
+{{with .Remediation}}<section aria-labelledby="remediation"><h2 id="remediation">Suggested changes</h2><p>Nothing was applied.{{if .Simulated}} The effect was calculated, not observed.{{end}}</p>
+{{range .Suggestions}}<details><summary><code>{{.RuleID}}</code> {{.Resource.String}} <code>{{.Field}}</code></summary><p>{{.Rationale}}</p><p>{{.Expected}}</p>
+<ul>{{range .Preconditions}}<li>Check first: {{.}}</li>{{end}}{{range .SideEffects}}<li>Side effect: {{.}}</li>{{end}}{{range .Unsupported}}<li>Not checked: {{.}}</li>{{end}}</ul></details>{{else}}<p>There is no mechanical change to suggest.</p>{{end}}</section>{{end}}
+{{with .Plan}}<section aria-labelledby="plan"><h2 id="plan">Preparation plan</h2>
+<div class="scroll"><table><thead><tr><th scope="col">Step</th><th scope="col">Task</th><th scope="col">Phase</th><th scope="col">After</th></tr></thead>
+<tbody>{{range .Tasks}}<tr><td>{{.Wave}}</td><th scope="row">{{.ID}} {{.Title}}</th><td>{{.Phase}}{{if .Blocking}}, required{{end}}{{if .Manual}}, by hand{{end}}</td><td>{{range .DependsOn}}{{.}} {{end}}</td></tr>{{end}}</tbody></table></div></section>{{end}}
+{{with .Drift}}<section aria-labelledby="drift"><h2 id="drift">Changes since the baseline</h2>
+<p>{{.NewBlockers}} new blockers, {{.NewWarnings}} new warnings, {{.Resolved}} resolved, {{.EvidenceLost}} with lost evidence, {{.Unchanged}} unchanged.</p>
+{{if .Changes}}<div class="scroll"><table><thead><tr><th scope="col">Change</th><th scope="col">Rule</th><th scope="col">Resource</th><th scope="col">Reason</th></tr></thead>
+<tbody>{{range .Changes}}<tr><td>{{.Transition}}</td><td>{{.RuleID}}</td><th scope="row">{{.Resource.String}}</th><td>{{.Reason}}</td></tr>{{end}}</tbody></table></div>{{end}}</section>{{end}}
+<section aria-labelledby="coverage"><h2 id="coverage">Evidence coverage</h2>
+<div class="scroll"><table><thead><tr><th scope="col">Section</th>{{range .Heads}}<th scope="col">{{.}}</th>{{end}}</tr></thead>
+<tbody>{{range .Coverage}}<tr><th scope="row">{{.Requirement}}</th>{{range .Cells}}<td><span class="tag {{.Class}}">{{.Text}}</span></td>{{end}}</tr>{{end}}</tbody></table></div></section>
+{{if .Report.Suppressions}}<section aria-labelledby="suppressed"><h2 id="suppressed">Suppressions</h2>
+<div class="scroll"><table><thead><tr><th scope="col">State</th><th scope="col">Rule</th><th scope="col">Resource</th><th scope="col">Reason</th></tr></thead>
+<tbody>{{range .Report.Suppressions}}<tr><td>{{.State}}</td><td>{{.RuleID}}</td><th scope="row">{{.Resource.String}}</th><td>{{.Reason}}</td></tr>{{end}}</tbody></table></div></section>{{end}}
+{{if .Report.Skipped}}<section aria-labelledby="skipped"><h2 id="skipped">Not assessed</h2>
+<ul>{{range .Skipped}}<li>{{.}}</li>{{end}}</ul>{{if .MoreSkipped}}<p>{{.MoreSkipped}} more are in the JSON report.</p>{{end}}</section>{{end}}
+<section aria-labelledby="limits"><h2 id="limits">Limits</h2><ul>{{range .Report.Limitations}}<li>{{.}}</li>{{end}}</ul></section>
+</main>
+<footer><p>Input {{.Report.Input.Digest}}<br>Findings {{.Report.FindingsDigest}}</p></footer>
+</body>
+</html>
