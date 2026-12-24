@@ -1,0 +1,40 @@
+name: Bug or proposal
+description: Report a wrong result, a crash, or a change you would like
+body:
+  - type: markdown
+    attributes:
+      value: Please remove Secret values, host names and account numbers before you paste anything. Report security problems privately, as described in SECURITY.md.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or workflow
+      description: What were you trying to do, and what happened?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Reproducer
+      description: A small manifest, the command, its output and the output of `kubetraverse version`.
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: Include what should happen when the evidence is missing or forbidden.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope, dependencies and privacy
+      description: Anything that should stay out of scope, that this depends on, or that touches sensitive data.
+  - type: textarea
+    id: tests
+    attributes:
+      label: Tests and documentation
+      description: Which cases should cover this, and which page has to change?
+  - type: input
+    id: requirement
+    attributes:
+      label: Requirement and priority
+      description: For planned work, the ID from docs/traceability.md, for example FR-34, P2.
