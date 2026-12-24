@@ -87,12 +87,14 @@ func (a *App) snapshotCommand() *cobra.Command {
 		timeout    time.Duration
 		nodes      bool
 		quotas     bool
+		operators  bool
 	)
 	cmd := &cobra.Command{
 		Use:   "snapshot --context NAME",
 		Short: "Record the capabilities of a cluster with read-only requests",
 		Long: `Snapshot sends GET requests to one API server and writes a sanitised capability profile.
-It never reads Secrets, ConfigMaps, workloads or logs, and it never writes to the cluster.
+It never reads Secrets, ConfigMaps, Pods or logs, and it never writes to the cluster.
+Deployments, DaemonSets and StatefulSets are listed only with --include-controllers.
 A section that cannot be read is recorded as such and is never treated as absent.`,
 		Example: `  kubetraverse snapshot --context kind-target --namespace demo --out target.json`,
 		Args:    cobra.NoArgs,
@@ -129,7 +131,7 @@ A section that cannot be read is recorded as such and is never treated as absent
 				return err
 			}
 			defer cancel()
-			plan := discovery.Options{ProfileID: id, Namespaces: scope, IncludeNodes: nodes, IncludeQuotas: quotas, Require: sections, Now: a.Now}
+			plan := discovery.Options{ProfileID: id, Namespaces: scope, IncludeNodes: nodes, IncludeQuotas: quotas, IncludeControllers: operators, Require: sections, Now: a.Now}
 			return a.snapshot(ctx, options, plan, out)
 		},
 	}
@@ -139,8 +141,9 @@ A section that cannot be read is recorded as such and is never treated as absent
 	f.StringVar(&out, "out", "", "profile file to write (default: standard output)")
 	f.StringVar(&id, "profile-id", "", "alias stored in the profile (default: the output file name, else target)")
 	f.DurationVar(&timeout, "timeout", time.Minute, "deadline for the whole collection, 0 for none")
-	f.BoolVar(&nodes, "include-nodes", false, "add aggregated node platforms, device resources and topology keys")
+	f.BoolVar(&nodes, "include-nodes", false, "add aggregated node platforms, zones, taints, sizes, device resources and topology keys")
 	f.BoolVar(&quotas, "include-quotas", false, "add ResourceQuota hard limits of the selected namespaces")
+	f.BoolVar(&operators, "include-controllers", false, "add the replica state of well-known controllers and of admission webhook backends")
 	f.StringArrayVar(&require, "require", nil, "profile section that must be collected completely (repeatable)")
 	return cmd
 }

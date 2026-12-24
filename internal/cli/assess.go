@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"io"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -9,11 +10,17 @@ import (
 	"github.com/naman9271/kubetraverse/internal/assess"
 	"github.com/naman9271/kubetraverse/internal/compare"
 	"github.com/naman9271/kubetraverse/internal/config"
+	"github.com/naman9271/kubetraverse/internal/facts"
+	"github.com/naman9271/kubetraverse/internal/graph"
+	"github.com/naman9271/kubetraverse/internal/impact"
 	"github.com/naman9271/kubetraverse/internal/input"
+	"github.com/naman9271/kubetraverse/internal/matrix"
 	"github.com/naman9271/kubetraverse/internal/output"
+	"github.com/naman9271/kubetraverse/internal/packs"
+	"github.com/naman9271/kubetraverse/internal/plan"
 	"github.com/naman9271/kubetraverse/internal/profile"
+	"github.com/naman9271/kubetraverse/internal/remediate"
 	"github.com/naman9271/kubetraverse/internal/report"
-	"github.com/naman9271/kubetraverse/internal/rules/catalog"
 	"github.com/naman9271/kubetraverse/pkg/contract"
 )
 
@@ -28,11 +35,14 @@ type assessFlags struct {
 	namespace    string
 	format       string
 	out          string
+	mode         string
+	evidence     []string
 	failOn       string
 	unknown      string
 	maxAge       time.Duration
 	timeout      time.Duration
 	graph        bool
+	rules        string
 }
 
 func (a *App) assessCommand() *cobra.Command {
@@ -52,27 +62,49 @@ network connection. Render Helm charts and Kustomize overlays first.`,
 	s := cmd.Flags()
 	s.StringVar(&f.input, "input", "", "manifest file or directory, or - for standard input (required)")
 	s.StringArrayVar(&f.targets, "target", nil, "target profile (required, repeatable)")
+	s.StringVar(&f.baseline, "baseline", "", "earlier JSON report; only findings that are not in it affect the exit code")
+	s.StringVar(&f.format, "output", "text", "output format: text, json, sarif, markdown or html")
+	s.StringVar(&f.out, "out", "", "report file to write (default: standard output)")
+	s.BoolVar(&f.graph, "include-graph", false, "add the dependency graph to JSON output")
+	f.common(cmd)
+	return cmd
+}
+
+func (f *assessFlags) common(cmd *cobra.Command) {
+	s := cmd.Flags()
 	s.StringVar(&f.source, "source", "", "source profile, to compare source and target capabilities")
 	s.StringVar(&f.declarations, "declarations", "", "declarations to apply to a single target for this run")
 	s.StringVar(&f.validation, "validation", "", "dry-run validation report for one of the targets")
-	s.StringVar(&f.baseline, "baseline", "", "earlier JSON report; only findings that are not in it affect the exit code")
 	s.StringVar(&f.config, "config", "", "configuration file")
 	s.StringVar(&f.namespace, "namespace", "", "namespace for objects that do not state one")
-	s.StringVar(&f.format, "output", "text", "output format: text, json, sarif or markdown")
-	s.StringVar(&f.out, "out", "", "report file to write (default: standard output)")
+	s.StringVar(&f.rules, "rules", "", "file or directory with rule packs to add to the built-in rules")
+	s.StringArrayVar(&f.evidence, "evidence", nil, "external test evidence, such as a sandbox run or an image check (repeatable)")
+	s.StringVar(&f.mode, "mode", assess.ModeStandard, "standard fails on confirmed blockers; strict also fails on confirmed warnings and on every unknown result")
 	s.StringVar(&f.failOn, "fail-on", assess.FailOnBlocker, "lowest severity of confirmed findings that fails the run: blocker, warning or never")
 	s.StringVar(&f.unknown, "unknown-policy", assess.UnknownReport, "report unknown results, or fail on those of warning severity or higher: report or fail")
 	s.DurationVar(&f.maxAge, "max-evidence-age", 0, "treat observed evidence older than this as unknown, for example 168h")
 	s.DurationVar(&f.timeout, "timeout", 5*time.Minute, "deadline for the whole assessment, 0 for none")
-	s.BoolVar(&f.graph, "include-graph", false, "add the dependency graph to JSON output")
-	return cmd
 }
 
 func (f *assessFlags) apply(cmd *cobra.Command, c *config.Config) error {
 	if c == nil {
-		return nil
+		c = &config.Config{}
 	}
+	defer func() {
+		if f.mode != assess.ModeStrict {
+			return
+		}
+		if c.FailOn == "" && !cmd.Flags().Changed("fail-on") {
+			f.failOn = assess.FailOnWarning
+		}
+		if c.UnknownPolicy == "" && !cmd.Flags().Changed("unknown-policy") {
+			f.unknown = assess.UnknownFail
+		}
+	}()
 	set := cmd.Flags().Changed
+	if c.Mode != "" && !set("mode") {
+		f.mode = c.Mode
+	}
 	if c.FailOn != "" && !set("fail-on") {
 		f.failOn = c.FailOn
 	}
@@ -92,11 +124,8 @@ func (f *assessFlags) apply(cmd *cobra.Command, c *config.Config) error {
 	return nil
 }
 
-func (f *assessFlags) check(cmd *cobra.Command) error {
-	if err := required(cmd.Flags(), "input", "target"); err != nil {
-		return err
-	}
-	if err := oneOf("output", f.format, "text", "json", "sarif", "markdown"); err != nil {
+func (f *assessFlags) check() error {
+	if err := oneOf("mode", f.mode, assess.ModeStandard, assess.ModeStrict); err != nil {
 		return err
 	}
 	if err := oneOf("fail-on", f.failOn, assess.FailOnBlocker, assess.FailOnWarning, assess.FailOnNever); err != nil {
@@ -119,59 +148,116 @@ func (f *assessFlags) check(cmd *cobra.Command) error {
 	return invalidInput(output.Check(f.out))
 }
 
-func (a *App) assess(cmd *cobra.Command, f assessFlags) error {
+type prepared struct {
+	assess.Options
+	pack     *packs.Set
+	settings *config.Config
+}
+
+func (a *App) prepare(ctx context.Context, cmd *cobra.Command, f *assessFlags) (*prepared, error) {
 	if cmd.Flags().Changed("offline") && !a.offline {
-		return invalid("assessment is always offline; --offline=false is not supported")
+		return nil, invalid("assessment is always offline; --offline=false is not supported")
 	}
+	p := &prepared{}
+	var err error
+	if f.config != "" {
+		if p.settings, err = config.Load(ctx, f.config); err != nil {
+			return nil, invalidInput(err)
+		}
+	}
+	if err := f.apply(cmd, p.settings); err != nil {
+		return nil, err
+	}
+	if err := f.check(); err != nil {
+		return nil, err
+	}
+	if f.rules != "" {
+		if p.pack, err = packs.Load(ctx, f.rules); err != nil {
+			return nil, invalidInput(err)
+		}
+	}
+	p.Options = assess.Options{
+		Namespace: f.namespace, Mode: f.mode, FailOn: f.failOn, UnknownPolicy: f.unknown, MaxAge: f.maxAge, Now: a.Now(), IncludeGraph: f.graph,
+		Rules: p.pack.All(), Packs: p.pack.Origin(),
+	}
+	if p.settings != nil {
+		p.Mappings, p.Exclusions, p.Suppressions = p.settings.StorageClassMappings, p.settings.Exclusions, p.settings.Suppressions
+	}
+	if err := f.load(ctx, &p.Options); err != nil {
+		return nil, err
+	}
+	if f.input != "" {
+		if p.Bundle, err = a.bundle(ctx, f.input, p.settings); err != nil {
+			return nil, err
+		}
+	}
+	return p, nil
+}
+
+func (a *App) bundle(ctx context.Context, path string, settings *config.Config) (*input.Bundle, error) {
+	b, err := input.Load(ctx, input.Options{Path: path, Stdin: a.Stdin, Limits: settings.InputLimits()})
+	if err != nil {
+		return nil, invalidInput(err)
+	}
+	a.debug("input: objects %d, files %d", len(b.Objects), len(b.Files))
+	return b, nil
+}
+
+func (a *App) run(ctx context.Context, opts assess.Options) (*contract.Report, error) {
+	r, err := assess.Run(ctx, opts)
+	if err != nil {
+		if assess.IsInternal(err) {
+			return nil, err
+		}
+		return nil, invalidInput(err)
+	}
+	return r, nil
+}
+
+func (a *App) assess(cmd *cobra.Command, f assessFlags) error {
 	ctx, cancel, err := deadline(cmd.Context(), f.timeout)
 	if err != nil {
 		return err
 	}
 	defer cancel()
-	var settings *config.Config
-	if f.config != "" {
-		if settings, err = config.Load(ctx, f.config); err != nil {
-			return invalidInput(err)
-		}
-	}
-	if err := f.apply(cmd, settings); err != nil {
+	if err := required(cmd.Flags(), "input", "target"); err != nil {
 		return err
 	}
-	if err := f.check(cmd); err != nil {
+	if err := oneOf("output", f.format, "text", "json", "sarif", "markdown", "html"); err != nil {
 		return err
 	}
-	opts := assess.Options{Namespace: f.namespace, FailOn: f.failOn, UnknownPolicy: f.unknown, MaxAge: f.maxAge, Now: a.Now(), IncludeGraph: f.graph}
-	if settings != nil {
-		opts.Mappings, opts.Exclusions, opts.Suppressions = settings.StorageClassMappings, settings.Exclusions, settings.Suppressions
-	}
-	if err := f.load(ctx, &opts); err != nil {
-		return err
-	}
-	if opts.Bundle, err = input.Load(ctx, input.Options{Path: f.input, Stdin: a.Stdin, Limits: settings.InputLimits()}); err != nil {
-		return invalidInput(err)
-	}
-	a.debug("input: objects %d, files %d", len(opts.Bundle.Objects), len(opts.Bundle.Files))
-	result, err := assess.Run(ctx, opts)
+	p, err := a.prepare(ctx, cmd, &f)
 	if err != nil {
-		if assess.IsInternal(err) {
-			return err
-		}
-		return invalidInput(err)
+		return err
+	}
+	result, err := a.run(ctx, p.Options)
+	if err != nil {
+		return err
 	}
 	if f.format == "json" {
 		if err := a.conforms(contract.KindReport, "assessment report", result); err != nil {
 			return err
 		}
 	}
-	content, err := render(result, f.format, a.verbose)
+	if f.format == "json" {
+		if err := output.Stream(f.out, a.Stdout, func(w io.Writer) error { return output.Report(w, result) }); err != nil {
+			return operational(err)
+		}
+		return outcome(result.Policy)
+	}
+	content, err := render(ctx, result, f.format, a.verbose, p)
 	if err != nil {
 		return err
 	}
 	if err := output.Write(f.out, a.Stdout, content); err != nil {
 		return operational(err)
 	}
-	if !result.Policy.Passed {
-		return policyFailed(result.Policy.Reasons)
+	return outcome(result.Policy)
+}
+
+func outcome(p contract.PolicyResult) error {
+	if !p.Passed {
+		return policyFailed(p.Reasons)
 	}
 	return nil
 }
@@ -206,6 +292,13 @@ func (f *assessFlags) load(ctx context.Context, opts *assess.Options) error {
 			return invalidInput(err)
 		}
 	}
+	for _, path := range f.evidence {
+		x, err := compare.LoadExternal(ctx, path)
+		if err != nil {
+			return invalidInput(err)
+		}
+		opts.External = append(opts.External, x)
+	}
 	if f.baseline != "" {
 		if opts.Baseline, err = compare.LoadReport(ctx, f.baseline); err != nil {
 			return invalidInput(err)
@@ -214,14 +307,36 @@ func (f *assessFlags) load(ctx context.Context, opts *assess.Options) error {
 	return nil
 }
 
-func render(r *contract.Report, format string, verbose bool) ([]byte, error) {
+func render(ctx context.Context, r *contract.Report, format string, verbose bool, p *prepared) ([]byte, error) {
 	switch format {
-	case "json":
-		return output.JSON(r)
 	case "sarif":
-		return output.JSON(report.SARIF(r, catalog.All()))
+		return output.JSON(report.SARIF(r, p.Rules))
 	case "markdown":
 		return report.Markdown(r), nil
+	case "html":
+		x, err := extras(ctx, r, p, nil, nil)
+		if err != nil {
+			return nil, err
+		}
+		return report.HTML(r, x)
 	}
 	return report.Text(r, report.TextOptions{Verbose: verbose}), nil
+}
+
+func extras(ctx context.Context, r *contract.Report, p *prepared, names map[string]string, missing []matrix.Missing) (report.Extras, error) {
+	x := report.Extras{Names: names, Matrix: matrix.Build(r, names, missing)}
+	g := graph.Build(p.Bundle)
+	var target *facts.Target
+	if len(p.Targets) == 1 {
+		target = facts.New(p.Targets[0].Profile, p.Now, p.MaxAge)
+		x.Plan = plan.Build(r, g, "", p.Now)
+		var err error
+		one := p.Targets[0].Profile
+		if x.Remediation, err = remediate.Run(ctx, remediate.Options{Report: r, Target: one.ProfileID, Bundle: p.Bundle, Profile: one, Assess: &p.Options}); err != nil {
+			return x, err
+		}
+	}
+	view := impact.Build(g, target, r.Input.Digest)
+	x.Impact, x.Graph = view.Ranking(), view.Export()
+	return x, nil
 }

@@ -9,12 +9,25 @@ import (
 	"github.com/naman9271/kubetraverse/internal/cli"
 )
 
-func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+const interrupted = 130
+
+func main() { os.Exit(run()) }
+
+func run() int {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	go func() {
-		<-ctx.Done()
-		stop()
+		<-signals
+		cancel()
+		for range signals {
+			if !cli.Busy() {
+				os.Exit(interrupted)
+			}
+			_, _ = os.Stderr.WriteString("Still removing the disposable cluster. Please wait.\n")
+		}
 	}()
 	app := &cli.App{Stdin: os.Stdin, Stdout: os.Stdout, Stderr: os.Stderr}
-	os.Exit(app.Run(ctx, os.Args[1:]))
+	return app.Run(ctx, os.Args[1:])
 }

@@ -22,12 +22,16 @@ const (
 	FailOnNever   = assess.FailOnNever
 	UnknownReport = assess.UnknownReport
 	UnknownFail   = assess.UnknownFail
+	ModeStandard  = assess.ModeStandard
+	ModeStrict    = assess.ModeStrict
 )
 
 type Options struct {
 	Targets        [][]byte
 	Source         []byte
+	Evidence       []*contract.ExternalEvidence
 	Namespace      string
+	Mode           string
 	FailOn         string
 	UnknownPolicy  string
 	MaxEvidenceAge time.Duration
@@ -62,13 +66,7 @@ func Assess(ctx context.Context, manifests io.Reader, opts Options) (*contract.R
 	if manifests == nil {
 		return nil, errors.New("no manifests were given")
 	}
-	run := assess.Options{Namespace: opts.Namespace, FailOn: opts.FailOn, UnknownPolicy: opts.UnknownPolicy, MaxAge: opts.MaxEvidenceAge, Now: opts.Now, IncludeGraph: opts.IncludeGraph}
-	if run.FailOn == "" {
-		run.FailOn = FailOnBlocker
-	}
-	if run.UnknownPolicy == "" {
-		run.UnknownPolicy = UnknownReport
-	}
+	run := assess.Options{External: opts.Evidence, Namespace: opts.Namespace, Mode: opts.Mode, FailOn: opts.FailOn, UnknownPolicy: opts.UnknownPolicy, MaxAge: opts.MaxEvidenceAge, Now: opts.Now, IncludeGraph: opts.IncludeGraph}
 	if run.Now.IsZero() {
 		run.Now = time.Now()
 	}

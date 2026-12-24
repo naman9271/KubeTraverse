@@ -5,7 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 
@@ -181,8 +184,10 @@ explicit unknown, and points to the evidence behind it.`,
 	}
 	root.PersistentFlags().BoolVar(&a.offline, "offline", false, "refuse every command that needs a network connection (assessment is always offline)")
 	root.PersistentFlags().BoolVar(&a.verbose, "verbose", false, "print additional sanitised diagnostics on standard error")
-	root.AddCommand(a.versionCommand(), a.snapshotCommand(), a.profileCommand(), a.assessCommand(), a.compareCommand(), a.diffCommand(), a.rulesCommand(), a.validateCommand())
+	root.AddCommand(a.versionCommand(), a.snapshotCommand(), a.profileCommand(), a.assessCommand(), a.compareCommand(), a.diffCommand(), a.rulesCommand(), a.validateCommand(),
+		a.scanCommand(), a.matrixCommand(), a.simulateCommand(), a.remediateCommand(), a.planCommand(), a.impactCommand(), a.graphCommand(), a.driftCommand(), a.monitorCommand(), a.passportCommand(), a.badgeCommand(), a.imagesCommand(), a.sandboxCommand())
 	usageErrors(root)
+	root.PersistentPreRunE = func(cmd *cobra.Command, args []string) error { return separate(cmd.Flags(), args) }
 	return root
 }
 
@@ -212,6 +217,65 @@ func group(use, short string, children ...*cobra.Command) *cobra.Command {
 	}
 	cmd.AddCommand(children...)
 	return cmd
+}
+
+func separate(flags *pflag.FlagSet, args []string) error {
+	outputs := map[string]string{}
+	inputs := append([]string{}, args...)
+	flags.Visit(func(f *pflag.Flag) {
+		if list, ok := f.Value.(pflag.SliceValue); ok {
+			inputs = append(inputs, list.GetSlice()...)
+		} else if f.Name == "out" || f.Name == "evidence-out" || f.Name == "state" {
+			outputs[f.Name] = f.Value.String()
+		} else if f.Value.Type() == "string" {
+			inputs = append(inputs, f.Value.String())
+		}
+	})
+	names := make([]string, 0, len(outputs))
+	for name := range outputs {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for i, name := range names {
+		path := outputs[name]
+		for _, other := range names[:i] {
+			if path != "" && filepath.Clean(path) == filepath.Clean(outputs[other]) {
+				return invalid("--%s and --%s name the same file", other, name)
+			}
+		}
+		at, err := os.Stat(path)
+		if err != nil {
+			continue
+		}
+		for _, in := range inputs {
+			if from, err := os.Stat(in); err == nil && (os.SameFile(at, from) || from.IsDir() && manifestWithin(in, path)) {
+				return invalid("--%s names a file that this command reads; choose another file", name)
+			}
+		}
+	}
+	return nil
+}
+
+func manifestWithin(dir, path string) bool {
+	if ext := strings.ToLower(filepath.Ext(path)); ext != ".yaml" && ext != ".yml" {
+		return false
+	}
+	root, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return false
+	}
+	target, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return false
+	}
+	if root, err = filepath.Abs(root); err != nil {
+		return false
+	}
+	if target, err = filepath.Abs(target); err != nil {
+		return false
+	}
+	rel, err := filepath.Rel(root, target)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 func required(flags *pflag.FlagSet, names ...string) error {

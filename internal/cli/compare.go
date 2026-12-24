@@ -15,6 +15,7 @@ import (
 
 type pair struct {
 	before, after, format, out string
+	aliases                    bool
 }
 
 func (p *pair) flags(cmd *cobra.Command, noun string) {
@@ -25,7 +26,15 @@ func (p *pair) flags(cmd *cobra.Command, noun string) {
 }
 
 func (p *pair) check(cmd *cobra.Command) error {
-	if err := required(cmd.Flags(), "before", "after"); err != nil {
+	if p.aliases {
+		set := cmd.Flags().Changed
+		if set("before") && set("baseline") || set("after") && set("current") {
+			return invalid("--baseline is another name for --before, and --current for --after; use one of each")
+		}
+		if !set("before") && !set("baseline") || !set("after") && !set("current") {
+			return invalid("--before and --after are required")
+		}
+	} else if err := required(cmd.Flags(), "before", "after"); err != nil {
 		return err
 	}
 	if err := oneOf("output", p.format, "text", "json", "markdown"); err != nil {
@@ -81,7 +90,7 @@ func (a *App) diffCommand() *cobra.Command {
 	var p pair
 	var failOn string
 	cmd := &cobra.Command{
-		Use:   "diff --before FILE --after FILE",
+		Use:   "diff --baseline FILE --current FILE",
 		Short: "Compare two JSON assessment reports",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -120,6 +129,9 @@ func (a *App) diffCommand() *cobra.Command {
 		},
 	}
 	p.flags(cmd, "report")
+	p.aliases = true
+	cmd.Flags().StringVar(&p.before, "baseline", "", "another name for --before")
+	cmd.Flags().StringVar(&p.after, "current", "", "another name for --after")
 	cmd.Flags().StringVar(&failOn, "fail-on", assess.FailOnNever, "lowest severity of new confirmed findings that fails the run: blocker, warning or never")
 	return cmd
 }
