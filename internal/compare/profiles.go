@@ -58,8 +58,8 @@ func base(p *contract.Profile, s contract.Section, name string, status contract.
 		section:    s,
 		name:       name,
 		evidenceID: evidenceID,
-		conclusive: coverage.Conclusive() && status != contract.StatusUnknown,
-		readable:   status != contract.StatusUnknown,
+		conclusive: coverage.Conclusive() && status != contract.StatusUnknown && status != "",
+		readable:   status != contract.StatusUnknown && status != "",
 		items:      map[string]map[string]any{},
 	}
 }
@@ -105,6 +105,9 @@ func inventories(p *contract.Profile) []inventory {
 		list(p, contract.SectionGatewayClasses, c.GatewayClasses, func(s contract.GatewayClass) string { return s.Name }),
 		list(p, contract.SectionRuntimeClasses, c.RuntimeClasses, func(s contract.RuntimeClass) string { return s.Name }),
 		namespaces(p), nodes(p), quotas(p),
+		list(p, contract.SectionAdmissionPolicies, c.AdmissionPolicies, func(s contract.AdmissionControl) string { return string(s.Type) + " " + s.Configuration + "/" + s.Name }),
+		list(p, contract.SectionPriorityClasses, c.PriorityClasses, func(s contract.PriorityClass) string { return s.Name }),
+		list(p, contract.SectionControllers, c.Controllers, func(s contract.Controller) string { return s.Name }),
 	)
 	balancer := base(p, "", "loadBalancer", c.LoadBalancer.Status, c.LoadBalancer.EvidenceID)
 	balancer.conclusive = balancer.readable
@@ -158,6 +161,13 @@ func nodes(p *contract.Profile) inventory {
 	}
 	for _, r := range c.Value.ExtendedResources {
 		inv.items["resource "+r] = map[string]any{}
+	}
+	zones := map[string]bool{}
+	for _, g := range c.Value.Groups {
+		if g.Zone != "" && !zones[g.Zone] {
+			zones[g.Zone] = true
+			inv.items["zone "+g.Zone] = map[string]any{}
+		}
 	}
 	for _, t := range c.Value.TopologyKeys {
 		inv.items["topology "+t.Key] = map[string]any{"distinctValues": t.DistinctValues}

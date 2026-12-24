@@ -48,8 +48,20 @@ func LoadValidation(ctx context.Context, path string) (*contract.ValidationRepor
 	return &r, nil
 }
 
+func LoadExternal(ctx context.Context, path string) (*contract.ExternalEvidence, error) {
+	body, err := input.ReadDocument(ctx, path)
+	if err != nil {
+		return nil, err
+	}
+	var x contract.ExternalEvidence
+	if err := profile.DecodeInto(body, contract.KindExternal, &x); err != nil {
+		return nil, err
+	}
+	return &x, nil
+}
+
 func reportSide(r *contract.Report) (contract.ComparisonSide, error) {
-	digest, err := evidence.Digest(r)
+	digest, err := evidence.ReportDigest(r)
 	if err != nil {
 		return contract.ComparisonSide{}, err
 	}
@@ -68,8 +80,22 @@ type findingKey struct {
 	rule, resource, field, target string
 }
 
+func keyOf(f contract.Finding, target string) findingKey {
+	resource := canonical(f.Resource)
+	if resource.Kind == contract.KindProfile {
+		resource.Name = target
+	}
+	return findingKey{f.RuleID, resource.Identity(), f.Field, target}
+}
+
+type pair struct {
+	key           findingKey
+	before, after string
+}
+
 type reportIndex struct {
-	findings  map[findingKey]contract.Finding
+	findings  map[string]contract.Finding
+	coverage  map[string]map[contract.Section]contract.Coverage
 	resources map[string]bool
 	excluded  map[string]bool
 	rules     map[string]contract.RuleResult
@@ -84,7 +110,8 @@ func canonical(k contract.ResourceKey) contract.ResourceKey {
 
 func index(r *contract.Report, target func(string) string) reportIndex {
 	out := reportIndex{
-		findings:  map[findingKey]contract.Finding{},
+		findings:  map[string]contract.Finding{},
+		coverage:  map[string]map[contract.Section]contract.Coverage{},
 		resources: map[string]bool{},
 		excluded:  map[string]bool{},
 		rules:     map[string]contract.RuleResult{},
@@ -92,11 +119,7 @@ func index(r *contract.Report, target func(string) string) reportIndex {
 		causes:    assess.Requirements(r),
 	}
 	for _, f := range r.Findings {
-		resource := canonical(f.Resource)
-		if resource.Kind == contract.KindProfile {
-			resource.Name = target(f.TargetProfile)
-		}
-		out.findings[findingKey{f.RuleID, resource.Identity(), f.Field, target(f.TargetProfile)}] = f
+		out.findings[f.ID] = f
 	}
 	for _, item := range r.Input.Inventory {
 		out.resources[canonical(item.Resource).Identity()] = true
@@ -111,6 +134,7 @@ func index(r *contract.Report, target func(string) string) reportIndex {
 	}
 	for _, t := range r.Targets {
 		out.stale[target(t.ProfileID)] = t.Stale
+		out.coverage[target(t.ProfileID)] = t.Coverage
 	}
 	return out
 }
@@ -156,17 +180,21 @@ func Reports(before, after *contract.Report) (*contract.ComparisonReport, error)
 	if len(before.Targets) == 1 && len(after.Targets) == 1 {
 		out.CoverageChanges = coverageChanges(before.Targets[0].Coverage, after.Targets[0].Coverage)
 	}
-	keys := make([]findingKey, 0, len(a.findings)+len(b.findings))
-	for k := range a.findings {
-		keys = append(keys, k)
+	matched := assess.Match(before, after, oldTarget)
+	pairs := make([]pair, 0, len(a.findings)+len(b.findings))
+	used := map[string]bool{}
+	for _, f := range after.Findings {
+		was := matched[f.ID]
+		used[was] = true
+		pairs = append(pairs, pair{keyOf(f, f.TargetProfile), was, f.ID})
 	}
-	for k := range b.findings {
-		if _, ok := a.findings[k]; !ok {
-			keys = append(keys, k)
+	for _, f := range before.Findings {
+		if !used[f.ID] {
+			pairs = append(pairs, pair{keyOf(f, oldTarget(f.TargetProfile)), f.ID, ""})
 		}
 	}
-	sort.Slice(keys, func(i, j int) bool {
-		x, y := keys[i], keys[j]
+	sort.SliceStable(pairs, func(i, j int) bool {
+		x, y := pairs[i].key, pairs[j].key
 		if x.target != y.target {
 			return x.target < y.target
 		}
@@ -178,8 +206,9 @@ func Reports(before, after *contract.Report) (*contract.ComparisonReport, error)
 		}
 		return x.field < y.field
 	})
-	for _, k := range keys {
-		if c, ok := transition(k, a, b); ok {
+	same := !out.InputChanged
+	for _, p := range pairs {
+		if c, ok := transition(p, a, b, same); ok {
 			out.FindingChanges = append(out.FindingChanges, c)
 			out.Summary[c.Transition]++
 		}
@@ -203,19 +232,20 @@ func sameProfiles(before, after *contract.Report) bool {
 	return true
 }
 
-func transition(k findingKey, a, b reportIndex) (contract.FindingChange, bool) {
-	x, inA := a.findings[k]
-	y, inB := b.findings[k]
+func transition(p pair, a, b reportIndex, sameInput bool) (contract.FindingChange, bool) {
+	k := p.key
+	x, inA := a.findings[p.before]
+	y, inB := b.findings[p.after]
 	shown := y
 	if !inB {
 		shown = x
 	}
 	c := contract.FindingChange{RuleID: k.rule, Resource: shown.Resource, Field: shown.Field, TargetProfile: k.target, Severity: shown.Severity, Equivalent: true}
 	if inA {
-		c.BeforeID, c.BeforeOutcome, c.BeforeSeverity, c.BeforeSuppressed = x.ID, x.Outcome, x.Severity, x.Suppression != nil
+		c.BeforeID, c.BeforeOutcome, c.BeforeSeverity, c.BeforeConfidence, c.BeforeSuppressed = x.ID, x.Outcome, x.Severity, x.Confidence, x.Suppression != nil
 	}
 	if inB {
-		c.AfterID, c.AfterOutcome, c.AfterSuppressed = y.ID, y.Outcome, y.Suppression != nil
+		c.AfterID, c.AfterOutcome, c.AfterConfidence, c.AfterSuppressed = y.ID, y.Outcome, y.Confidence, y.Suppression != nil
 	}
 	ruleBefore, ranBefore := a.rules[k.rule+"|"+k.target]
 	ruleAfter, ranAfter := b.rules[k.rule+"|"+k.target]
@@ -230,6 +260,9 @@ func transition(k findingKey, a, b reportIndex) (contract.FindingChange, bool) {
 		c.Transition, c.Reason = both(x, y)
 		if x.Outcome == y.Outcome && !assess.SameProblem(x, y, a.causes, b.causes) {
 			c.Transition, c.Reason = New, "The same field has a different problem than before."
+		}
+		if c.Transition == Unchanged && x.Confidence != "" && y.Confidence != "" && x.Confidence != y.Confidence {
+			c.Transition, c.Reason = Changed, "The confidence changed from "+string(x.Confidence)+" to "+string(y.Confidence)+"."
 		}
 		if c.Transition != Resolved && c.BeforeSuppressed != c.AfterSuppressed {
 			if c.Transition == Unchanged {
@@ -259,7 +292,7 @@ func transition(k findingKey, a, b reportIndex) (contract.FindingChange, bool) {
 		if x.Outcome == contract.OutcomePass {
 			return c, false
 		}
-		c.Transition, c.Reason = gone(k, x, b, ranAfter, ruleAfter)
+		c.Transition, c.Reason = gone(k, x, a, b, ranAfter, ruleAfter, sameInput)
 		if c.Transition == NotComparable {
 			c.Equivalent = false
 		}
@@ -278,7 +311,7 @@ func both(x, y contract.Finding) (string, string) {
 		return Resolved, "The later report has a passing result for the same check."
 	case x.Outcome == contract.OutcomePass && y.Outcome == contract.OutcomeFail:
 		return New, "The check passed before and fails now."
-	case y.Outcome == contract.OutcomeUnknown && x.Outcome == contract.OutcomeFail && onlyPlanned(y):
+	case y.Outcome == contract.OutcomeUnknown && x.Outcome == contract.OutcomeFail && suppliedLater(y):
 		return Changed, "The later input supplies the missing prerequisite, which has not been observed on the target."
 	case y.Outcome == contract.OutcomeUnknown && x.Outcome != contract.OutcomeUnknown:
 		return EvidenceLost, "The later report cannot confirm the earlier result."
@@ -288,7 +321,7 @@ func both(x, y contract.Finding) (string, string) {
 	return Changed, "The severity changed."
 }
 
-func onlyPlanned(f contract.Finding) bool {
+func suppliedLater(f contract.Finding) bool {
 	for _, m := range f.MissingEvidence {
 		if m == rules.PlannedEvidence {
 			return true
@@ -297,7 +330,19 @@ func onlyPlanned(f contract.Finding) bool {
 	return false
 }
 
-func gone(k findingKey, x contract.Finding, b reportIndex, ran bool, rule contract.RuleResult) (string, string) {
+func lost(target string, a, b reportIndex) bool {
+	if b.stale[target] && !a.stale[target] {
+		return true
+	}
+	for section, was := range a.coverage[target] {
+		if was.Conclusive() && !b.coverage[target][section].Conclusive() {
+			return true
+		}
+	}
+	return false
+}
+
+func gone(k findingKey, x contract.Finding, a, b reportIndex, ran bool, rule contract.RuleResult, sameInput bool) (string, string) {
 	switch {
 	case !ran:
 		return NotComparable, "The later report did not evaluate this rule for this target."
@@ -307,6 +352,12 @@ func gone(k findingKey, x contract.Finding, b reportIndex, ran bool, rule contra
 		return NotComparable, "The resource is excluded from the later report."
 	case x.Resource.Kind != contract.KindProfile && !b.resources[k.resource]:
 		return RemovedFromInput, "The resource is no longer part of the input. This does not show that the problem was fixed."
+	}
+	if lost(k.target, a, b) {
+		return EvidenceLost, "The later report has no result for this check, and evidence that the earlier one had is missing."
+	}
+	if sameInput {
+		return NoLongerApplies, "The input is the same, but the target changed so that this requirement no longer exists."
 	}
 	return NoLongerApplies, "The resource is still present, but the later input no longer has the requirement at this field."
 }
