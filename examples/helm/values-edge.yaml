@@ -1,0 +1,2 @@
+storageClassName: local-path
+ingressClassName: traefik

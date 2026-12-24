@@ -1,0 +1,44 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kubetraverse
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kubetraverse-dry-run
+  namespace: kubetraverse
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kubetraverse-dry-run
+  namespace: demo
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    resourceNames: [demo]
+    verbs: [get]
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets, daemonsets]
+    verbs: [create]
+  - apiGroups: [batch]
+    resources: [jobs, cronjobs]
+    verbs: [create]
+  - apiGroups: [""]
+    resources: [services, configmaps]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kubetraverse-dry-run
+  namespace: demo
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kubetraverse-dry-run
+subjects:
+  - kind: ServiceAccount
+    name: kubetraverse-dry-run
+    namespace: kubetraverse

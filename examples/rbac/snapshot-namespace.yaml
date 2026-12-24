@@ -1,0 +1,27 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kubetraverse-snapshot
+  namespace: demo
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    resourceNames: [demo]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [resourcequotas]
+    verbs: [list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kubetraverse-snapshot
+  namespace: demo
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kubetraverse-snapshot
+subjects:
+  - kind: ServiceAccount
+    name: kubetraverse-snapshot
+    namespace: kubetraverse

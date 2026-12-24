@@ -1,0 +1,35 @@
+name: portability
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  assess:
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: "0.1.0"
+      SHA256: REPLACE_WITH_THE_CHECKSUM_OF_THE_RELEASE_YOU_REVIEWED
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: install a pinned release
+        run: |
+          archive="kubetraverse_${VERSION}_linux_amd64.tar.gz"
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/$archive" \
+            "https://github.com/naman9271/KubeTraverse/releases/download/v${VERSION}/${archive}"
+          echo "${SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" kubetraverse
+      - name: render
+        run: helm template demo ./chart --namespace demo --values values.yaml > "$RUNNER_TEMP/rendered.yaml"
+      - name: assess
+        run: |
+          "$RUNNER_TEMP/kubetraverse" assess --input "$RUNNER_TEMP/rendered.yaml" --namespace demo \
+            --target profiles/target.json --max-evidence-age 720h \
+            --fail-on blocker --unknown-policy fail --output json --out portability.json
+      - name: keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: portability
+          path: portability.json
+          retention-days: 14

@@ -1,0 +1,27 @@
+schemaVersion: 0.1.0
+kind: KubeTraverseConfig
+namespace: demo
+failOn: blocker
+unknownPolicy: report
+maxEvidenceAge: 720h
+storageClassMappings:
+  - from: gp3
+    to: local-path
+    reason: Reviewed for the edge site, data is restored from backup
+exclusions:
+  - resource:
+      kind: ConfigMap
+      namespace: demo
+      name: generated-by-pipeline
+    reason: Replaced during deployment
+suppressions:
+  - ruleId: KT-NET-001
+    resource:
+      group: networking.k8s.io
+      kind: Ingress
+      namespace: demo
+      name: site
+    targetProfile: kind
+    reason: The kind cluster is used without ingress
+    author: platform-team
+    expires: "2027-06-30T00:00:00Z"
