@@ -1,0 +1,38 @@
+name: portability-monitor
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  monitor:
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: "0.1.0"
+      SHA256: REPLACE_WITH_THE_CHECKSUM_OF_THE_RELEASE_YOU_REVIEWED
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: install a pinned release
+        run: |
+          archive="kubetraverse_${VERSION}_linux_amd64.tar.gz"
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/$archive" \
+            "https://github.com/naman9271/KubeTraverse/releases/download/v${VERSION}/${archive}"
+          echo "${SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" kubetraverse
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: portability-state.json
+          key: portability-${{ github.run_id }}
+          restore-keys: portability-
+      - name: assess again if something changed
+        run: |
+          "$RUNNER_TEMP/kubetraverse" monitor --input deploy --target profiles/target.json \
+            --state portability-state.json --max-evidence-age 720h --output markdown >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: always()
+        with:
+          path: portability-state.json
+          key: portability-${{ github.run_id }}

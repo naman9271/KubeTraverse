@@ -1,0 +1,11 @@
+schemaVersion: "0.1.0"
+kind: ChangeSet
+description: Use a class that exists on the target.
+changes:
+  - id: use-local-storage
+    reason: The class standard does not exist on K3s.
+    assumptions:
+      - The application accepts a volume that stays on one node.
+    resource: {kind: PersistentVolumeClaim, namespace: shop, name: data}
+    patch:
+      - {op: replace, path: /spec/storageClassName, value: local-path}

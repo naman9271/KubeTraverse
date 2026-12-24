@@ -1,0 +1,38 @@
+schemaVersion: "0.1.0"
+kind: RulePack
+name: example-organisation
+version: 1.0.0
+description: Rules that one organisation keeps for its own manifests.
+rules:
+  - id: ORG-IMG-001
+    version: "1"
+    title: Images come from the company registry
+    category: images
+    problem: Clusters without internet access can only pull from the company registry.
+    severity: warning
+    match:
+      kinds: [Pod, Deployment, StatefulSet, DaemonSet, Job, CronJob]
+      scope: container
+    assert:
+      - path: /image
+        operator: HasPrefix
+        values: ["registry.example.com/"]
+    message: The image does not come from registry.example.com.
+    remediation: Copy the image to registry.example.com and refer to it there.
+  - id: ORG-STOR-001
+    version: "1"
+    title: The backup StorageClass exists
+    category: storage
+    problem: The nightly backup only covers volumes of one StorageClass.
+    severity: blocker
+    match:
+      kinds: [PersistentVolumeClaim]
+    when:
+      - path: /metadata/labels/backup
+        operator: In
+        values: ["nightly"]
+    requires:
+      capability: storageClass
+      name: backed-up
+    message: The target has no StorageClass with the name backed-up.
+    remediation: Ask the platform team to install the class, or remove the label.

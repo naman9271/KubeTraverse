@@ -1,0 +1,20 @@
+portability:
+  stage: test
+  image: debian:13-slim
+  variables:
+    KUBETRAVERSE_VERSION: "0.1.0"
+    KUBETRAVERSE_SHA256: REPLACE_WITH_THE_CHECKSUM_OF_THE_RELEASE_YOU_REVIEWED
+  before_script:
+    - apt-get update && apt-get install --yes --no-install-recommends ca-certificates curl
+    - archive="kubetraverse_${KUBETRAVERSE_VERSION}_linux_amd64.tar.gz"
+    - curl --fail --silent --show-error --location --output "/tmp/$archive" "https://github.com/naman9271/KubeTraverse/releases/download/v${KUBETRAVERSE_VERSION}/${archive}"
+    - echo "${KUBETRAVERSE_SHA256}  /tmp/$archive" | sha256sum --check
+    - tar -xzf "/tmp/$archive" -C /usr/local/bin kubetraverse
+  script:
+    - kubetraverse assess --input rendered.yaml --target profiles/target.json --namespace demo --max-evidence-age 720h --mode strict --output json --out portability.json
+  artifacts:
+    when: always
+    paths: [portability.json]
+    expire_in: 14 days
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
