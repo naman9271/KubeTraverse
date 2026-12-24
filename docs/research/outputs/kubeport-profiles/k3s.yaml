@@ -1,0 +1,7 @@
+extends: k3s:1.34
+profile: k3s
+ingress:
+  default_class: traefik
+storage:
+  classes: [local-path]
+  default_class: local-path

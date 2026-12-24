@@ -1,0 +1,88 @@
+$ kubeport check --to docs/research/outputs/kubeport-profiles/kind.yaml testdata/fixtures/stateful/manifests
+kubeport dev · 2 objects · -> k8s:1.34/kind
+ERROR  stor/storageclass-missing        StatefulSet/database  spec.volumeClaimTemplates[0].spec.storageClassName
+       claim "data" uses StorageClass "gp3" which Kubernetes 1.34 does not have; suggested: standard
+       fix available: kubeport translate --to k8s:1.34/kind --rule stor/storageclass-missing
+
+1 finding(s) (1 error, 0 warn, 0 info) · 1 autofixable · kubeport explain <rule> for details
+exit 1
+
+$ kubeport check --to docs/research/outputs/kubeport-profiles/k3s.yaml testdata/fixtures/stateful/manifests
+kubeport dev · 2 objects · -> k3s:1.34/k3s
+ERROR  stor/storageclass-missing        StatefulSet/database  spec.volumeClaimTemplates[0].spec.storageClassName
+       claim "data" uses StorageClass "gp3" which k3s 1.34 does not have; suggested: local-path
+       fix available: kubeport translate --to k3s:1.34/k3s --rule stor/storageclass-missing
+
+1 finding(s) (1 error, 0 warn, 0 info) · 1 autofixable · kubeport explain <rule> for details
+exit 1
+
+$ kubeport check --to docs/research/outputs/kubeport-profiles/kind.yaml testdata/fixtures/ingress/manifests
+kubeport dev · 2 objects · -> k8s:1.34/kind
+  no portability findings
+exit 0
+
+$ kubeport check --to docs/research/outputs/kubeport-profiles/k3s.yaml testdata/fixtures/ingress/manifests
+kubeport dev · 2 objects · -> k3s:1.34/k3s
+  no portability findings
+exit 0
+
+$ kubeport check --to docs/research/outputs/kubeport-profiles/kind.yaml testdata/fixtures/restricted-namespace/manifests
+kubeport dev · 1 objects · -> k8s:1.34/kind
+ERROR  sec/allow-privilege-escalation   Deployment/agent  spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation
+       container "agent" must set allowPrivilegeEscalation: false
+       fix available: kubeport translate --to k8s:1.34/kind --rule sec/allow-privilege-escalation
+ERROR  sec/capabilities                 Deployment/agent  spec.template.spec.containers[0].securityContext.capabilities.drop
+       container "agent" does not drop ALL capabilities
+       fix available: kubeport translate --to k8s:1.34/kind --rule sec/capabilities
+ERROR  sec/run-as-root                  Deployment/agent  spec.template.spec.containers[0].securityContext
+       container "agent" must set runAsNonRoot: true for PSA restricted
+       fix available: kubeport translate --to k8s:1.34/kind --rule sec/run-as-root
+ERROR  sec/seccomp-profile              Deployment/agent  spec.template.spec.securityContext.seccompProfile
+       container "agent" has no seccompProfile; PSA restricted requires RuntimeDefault or Localhost
+       fix available: kubeport translate --to k8s:1.34/kind --rule sec/seccomp-profile
+INFO   sec/host-namespaces              Deployment/agent  spec.template.spec.hostNetwork
+       hostNetwork: true is allowed by PSA restricted here, refused by OpenShift restricted-v2 and PSA
+       baseline/restricted
+INFO   sec/privileged                   Deployment/agent  spec.template.spec.containers[0].securityContext.privileged
+       container "agent" is privileged; allowed here, but needs the privileged SCC or a PSA privileged
+       namespace elsewhere
+
+6 finding(s) (4 error, 0 warn, 2 info) · 4 autofixable · kubeport explain <rule> for details
+exit 1
+
+$ kubeport check --to docs/research/outputs/kubeport-profiles/k3s.yaml testdata/fixtures/restricted-namespace/manifests
+kubeport dev · 1 objects · -> k3s:1.34/k3s
+INFO   sec/capabilities                 Deployment/agent  spec.template.spec.containers[0].securityContext.capabilities.drop
+       container "agent" does not drop ALL capabilities
+INFO   sec/host-namespaces              Deployment/agent  spec.template.spec.hostNetwork
+       hostNetwork: true is allowed by PSA privileged here, refused by OpenShift restricted-v2 and PSA
+       baseline/restricted
+INFO   sec/privileged                   Deployment/agent  spec.template.spec.containers[0].securityContext.privileged
+       container "agent" is privileged; allowed here, but needs the privileged SCC or a PSA privileged
+       namespace elsewhere
+INFO   sec/run-as-root                  Deployment/agent  spec.template.spec.containers[0].securityContext
+       container "agent" may run as root (image default); this will fail on OpenShift restricted-v2 and
+       PSA restricted
+
+4 finding(s) (0 error, 0 warn, 4 info) · 0 autofixable · kubeport explain <rule> for details
+exit 0
+
+$ kubeport check --to docs/research/outputs/kubeport-profiles/kind.yaml testdata/fixtures/custom-controller/manifests
+kubeport dev · 3 objects · -> k8s:1.34/kind
+WARN   api/crd-missing                  Restore/undefined-kind  apiVersion
+       Restore (other.example.test/v1) belongs to an API group Kubernetes 1.34 is not known to have;
+       install the operator/CRDs first (the target lists no add-ons; declare api_groups in a profile to
+       make this exact)
+
+1 finding(s) (0 error, 1 warn, 0 info) · 0 autofixable · kubeport explain <rule> for details
+exit 0
+
+$ kubeport check --to docs/research/outputs/kubeport-profiles/k3s.yaml testdata/fixtures/custom-controller/manifests
+kubeport dev · 3 objects · -> k3s:1.34/k3s
+ERROR  api/crd-missing                  Restore/undefined-kind  apiVersion
+       Restore (other.example.test/v1) belongs to an API group k3s 1.34 is not known to have; install
+       the operator/CRDs first
+
+1 finding(s) (1 error, 0 warn, 0 info) · 0 autofixable · kubeport explain <rule> for details
+exit 1
+

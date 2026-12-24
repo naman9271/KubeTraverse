@@ -1,0 +1,165 @@
+$ kubetraverse assess --input testdata/fixtures/stateful/manifests --target testdata/profiles/kind-1.37.json
+KubeTraverse 0.1.0-dev, ruleset 0.1.0
+Input   2 objects from 1 file, digest sha256:562dd275cc70
+
+Target  kind, collected 2026-12-24T00:56:03Z, coverage complete
+
+BLOCKER  KT-STOR-001  StorageClass/gp3
+  StorageClass "gp3" is not present in the complete target inventory. The target offers: standard.
+  at    testdata/fixtures/stateful/manifests/database.yaml:49 /spec/volumeClaimTemplates/0/spec/storageClassName
+  path  StatefulSet/demo/database -> PVC template/data -> StorageClass/gp3
+  next  Choose and validate a target class with equivalent required capabilities; plan data transfer
+        separately.
+  also  KT-STOR-005
+
+UNKNOWN  KT-STOR-004  storage modes of StorageClass/gp3
+  Whether StorageClass "gp3" supports ReadWriteOnce with volume mode Filesystem is unknown; the
+  StorageClass API does not report it.
+  at    testdata/fixtures/stateful/manifests/database.yaml:48 /spec/volumeClaimTemplates/0/spec/accessModes
+  path  StatefulSet/demo/database -> PVC template/data -> StorageClass/gp3
+  gap   storageClass support for gp3: not declared
+  next  Check the driver documentation and record the supported modes in a declaration.
+
+Summary kind
+  blocker root causes  1
+  confirmed findings   1 blocker, 1 warning, 0 information
+  unknown              0 blocker, 0 warning, 1 information
+  passed checks        11
+
+Policy: failed (fail on blocker, unknown results: report)
+  kind: confirmed findings at or above blocker: 1
+Results describe the supplied manifests and evidence only. They do not certify that a workload will
+run.
+policy failed: kind: confirmed findings at or above blocker: 1
+exit 1
+
+$ kubetraverse assess --input testdata/fixtures/stateful/manifests --target testdata/profiles/k3s-1.37.json
+KubeTraverse 0.1.0-dev, ruleset 0.1.0
+Input   2 objects from 1 file, digest sha256:562dd275cc70
+
+Target  k3s, collected 2026-12-24T00:58:35Z, coverage complete
+
+BLOCKER  KT-STOR-001  StorageClass/gp3
+  StorageClass "gp3" is not present in the complete target inventory. The target offers: local-path.
+  at    testdata/fixtures/stateful/manifests/database.yaml:49 /spec/volumeClaimTemplates/0/spec/storageClassName
+  path  StatefulSet/demo/database -> PVC template/data -> StorageClass/gp3
+  next  Choose and validate a target class with equivalent required capabilities; plan data transfer
+        separately.
+  also  KT-STOR-005
+
+UNKNOWN  KT-STOR-004  storage modes of StorageClass/gp3
+  Whether StorageClass "gp3" supports ReadWriteOnce with volume mode Filesystem is unknown; the
+  StorageClass API does not report it.
+  at    testdata/fixtures/stateful/manifests/database.yaml:48 /spec/volumeClaimTemplates/0/spec/accessModes
+  path  StatefulSet/demo/database -> PVC template/data -> StorageClass/gp3
+  gap   storageClass support for gp3: not declared
+  next  Check the driver documentation and record the supported modes in a declaration.
+
+Summary k3s
+  blocker root causes  1
+  confirmed findings   1 blocker, 1 warning, 0 information
+  unknown              0 blocker, 0 warning, 1 information
+  passed checks        11
+
+Policy: failed (fail on blocker, unknown results: report)
+  k3s: confirmed findings at or above blocker: 1
+Results describe the supplied manifests and evidence only. They do not certify that a workload will
+run.
+policy failed: k3s: confirmed findings at or above blocker: 1
+exit 1
+
+$ kubetraverse assess --input testdata/fixtures/ingress/manifests --target testdata/profiles/kind-1.37.json
+KubeTraverse 0.1.0-dev, ruleset 0.1.0
+Input   2 objects from 1 file, digest sha256:b277fe098357
+
+Target  kind, collected 2026-12-24T00:56:03Z, coverage complete
+
+BLOCKER  KT-NET-001  IngressClass/traefik
+  IngressClass "traefik" is not present in the complete target inventory. The target has no
+  IngressClasses.
+  at    testdata/fixtures/ingress/manifests/site.yaml:18 /spec/ingressClassName
+  path  Ingress/demo/site -> IngressClass/traefik
+  next  Use a class that the target offers, or install the matching ingress controller.
+
+Summary kind
+  blocker root causes  1
+  confirmed findings   1 blocker, 0 warning, 0 information
+  unknown              0 blocker, 0 warning, 0 information
+  passed checks        7
+
+Policy: failed (fail on blocker, unknown results: report)
+  kind: confirmed findings at or above blocker: 1
+Results describe the supplied manifests and evidence only. They do not certify that a workload will
+run.
+policy failed: kind: confirmed findings at or above blocker: 1
+exit 1
+
+$ kubetraverse assess --input testdata/fixtures/ingress/manifests --target testdata/profiles/k3s-1.37.json
+KubeTraverse 0.1.0-dev, ruleset 0.1.0
+Input   2 objects from 1 file, digest sha256:b277fe098357
+
+Target  k3s, collected 2026-12-24T00:58:35Z, coverage complete
+
+Summary k3s
+  blocker root causes  0
+  confirmed findings   0 blocker, 0 warning, 0 information
+  unknown              0 blocker, 0 warning, 0 information
+  passed checks        8
+
+Policy: passed (fail on blocker, unknown results: report)
+Results describe the supplied manifests and evidence only. They do not certify that a workload will
+run.
+exit 0
+
+$ kubetraverse assess --input testdata/fixtures/restricted-namespace/manifests --target testdata/profiles/kind-1.37.json
+KubeTraverse 0.1.0-dev, ruleset 0.1.0
+Input   1 object from 1 file, digest sha256:6c5a69fbf799
+
+Target  kind, collected 2026-12-24T00:56:03Z, coverage complete
+
+WARNING  KT-ADM-001  Pod Security level of Namespace/demo
+  Pods from this template would violate the "restricted" level enforced by the target namespace:
+  hostNetwork, privileged containers, runAsNonRoot is not true, allowPrivilegeEscalation is not
+  false, capabilities do not drop ALL, seccompProfile is not RuntimeDefault or Localhost.
+  at    testdata/fixtures/restricted-namespace/manifests/agent.yaml:14 /spec/template/spec
+  path  Deployment/demo/agent -> Pod Security level of Namespace/demo
+  next  Change the listed settings, or agree on a different namespace level with the target
+        operator.
+
+Summary kind
+  blocker root causes  0
+  confirmed findings   0 blocker, 1 warning, 0 information
+  unknown              0 blocker, 0 warning, 0 information
+  passed checks        7
+
+Policy: passed (fail on blocker, unknown results: report)
+Results describe the supplied manifests and evidence only. They do not certify that a workload will
+run.
+exit 0
+
+$ kubetraverse assess --input testdata/fixtures/restricted-namespace/manifests --target testdata/profiles/k3s-1.37.json
+KubeTraverse 0.1.0-dev, ruleset 0.1.0
+Input   1 object from 1 file, digest sha256:6c5a69fbf799
+
+Target  k3s, collected 2026-12-24T00:58:35Z, coverage complete
+
+UNKNOWN  KT-ADM-001  Pod Security level of Namespace/demo
+  The enforced level is unknown: the namespace has no enforce label, and a cluster-wide default
+  would not be visible. The template would violate even the baseline level: hostNetwork, privileged
+  containers.
+  at    testdata/fixtures/restricted-namespace/manifests/agent.yaml:14 /spec/template/spec
+  path  Deployment/demo/agent -> Pod Security level of Namespace/demo
+  gap   podSecurity: no enforce label
+  next  Collect the namespace labels, or ask the target operator which level applies.
+
+Summary k3s
+  blocker root causes  0
+  confirmed findings   0 blocker, 0 warning, 0 information
+  unknown              0 blocker, 1 warning, 0 information
+  passed checks        7
+
+Policy: passed (fail on blocker, unknown results: report)
+Results describe the supplied manifests and evidence only. They do not certify that a workload will
+run.
+exit 0
+

@@ -1,0 +1,12 @@
+$ pluto detect-files -d testdata/fixtures/stateful/manifests --target-versions k8s=v1.37.0
+There were no resources found with known deprecated apiVersions.
+exit 0
+
+$ pluto detect-files -d testdata/fixtures/ingress/manifests --target-versions k8s=v1.37.0
+There were no resources found with known deprecated apiVersions.
+exit 0
+
+$ pluto detect-files -d testdata/fixtures/restricted-namespace/manifests --target-versions k8s=v1.37.0
+There were no resources found with known deprecated apiVersions.
+exit 0
+
