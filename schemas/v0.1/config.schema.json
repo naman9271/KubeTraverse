@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kubetraverse:schema:config:0.1.0",
+  "title": "KubeTraverse configuration",
+  "description": "Local policy for one assessment. It is never fetched from a remote location.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^0\\.1\\.\\d+$"
+    },
+    "kind": {
+      "const": "KubeTraverseConfig"
+    },
+    "failOn": {
+      "type": "string",
+      "enum": [
+        "blocker",
+        "warning",
+        "never"
+      ]
+    },
+    "unknownPolicy": {
+      "type": "string",
+      "enum": [
+        "report",
+        "fail"
+      ]
+    },
+    "maxEvidenceAge": {
+      "type": "string",
+      "pattern": "^([0-9]+(\\.[0-9]+)?(h|m|s))+$"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"
+    },
+    "storageClassMappings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 253
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 253
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "from",
+          "reason",
+          "to"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "exclusions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "resource": {
+            "$ref": "#/$defs/selector"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "reason",
+          "resource"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "suppressions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "pattern": "^KT-[A-Z]+-\\d{3}$"
+          },
+          "resource": {
+            "$ref": "#/$defs/selector"
+          },
+          "field": {
+            "type": "string",
+            "pattern": "^/"
+          },
+          "targetProfile": {
+            "type": "string",
+            "pattern": "^[a-z0-9]([a-z0-9._-]{0,61}[a-z0-9])?$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "author": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "expires": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+          }
+        },
+        "required": [
+          "reason",
+          "resource",
+          "ruleId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "maxFileBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxTotalBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxFiles": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxObjects": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxDepth": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxAliases": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxNodes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "kind",
+    "schemaVersion"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "selector": {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63
+        },
+        "namespace": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253,
+          "pattern": "^[^*]+$"
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

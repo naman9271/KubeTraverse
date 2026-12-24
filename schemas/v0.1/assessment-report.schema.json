@@ -1,0 +1,972 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kubetraverse:schema:assessment-report:0.1.0",
+  "title": "KubeTraverse assessment report",
+  "description": "Findings, coverage and policy result of one offline assessment.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^0\\.1\\.\\d+$"
+    },
+    "kind": {
+      "const": "AssessmentReport"
+    },
+    "tool": {
+      "$ref": "#/$defs/tool"
+    },
+    "assessedAt": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "input": {
+      "type": "object",
+      "properties": {
+        "digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "defaultNamespace": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "objects": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "emptyDocuments": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "maxLength": 2048,
+                "pattern": "^[^/]",
+                "not": {
+                  "pattern": "(^|/)\\.\\.(/|$)"
+                }
+              },
+              "objects": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "emptyDocuments": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "emptyDocuments",
+              "objects",
+              "path"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "inventory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "resource": {
+                "$ref": "#/$defs/key"
+              },
+              "scope": {
+                "type": "string",
+                "enum": [
+                  "namespaced",
+                  "cluster",
+                  "unknown"
+                ]
+              },
+              "origin": {
+                "$ref": "#/$defs/origin"
+              }
+            },
+            "required": [
+              "origin",
+              "resource",
+              "scope"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "digest",
+        "emptyDocuments",
+        "files",
+        "inventory",
+        "objects"
+      ],
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "profileId": {
+          "$ref": "#/$defs/alias"
+        },
+        "profileDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "collectedAt": {
+          "$ref": "#/$defs/timestamp"
+        }
+      },
+      "required": [
+        "collectedAt",
+        "profileDigest",
+        "profileId"
+      ],
+      "additionalProperties": false
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/target"
+      },
+      "minItems": 1
+    },
+    "policy": {
+      "type": "object",
+      "properties": {
+        "failOn": {
+          "type": "string",
+          "enum": [
+            "blocker",
+            "warning",
+            "never"
+          ]
+        },
+        "unknownPolicy": {
+          "type": "string",
+          "enum": [
+            "report",
+            "fail"
+          ]
+        },
+        "maxEvidenceAge": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        }
+      },
+      "required": [
+        "failOn",
+        "passed",
+        "unknownPolicy"
+      ],
+      "additionalProperties": false
+    },
+    "findingsDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "rootCauses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^rc-[0-9a-f]{24}$"
+          },
+          "requirement": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "targetProfile": {
+            "$ref": "#/$defs/alias"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail",
+              "unknown",
+              "not_applicable",
+              "skipped"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "blocker",
+              "warning",
+              "information"
+            ]
+          },
+          "findingIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^kt-[0-9a-f]{24}$"
+            },
+            "minItems": 1
+          },
+          "impactPaths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "findingIds",
+          "id",
+          "impactPaths",
+          "outcome",
+          "requirement",
+          "severity",
+          "targetProfile"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "pattern": "^KT-[A-Z]+-\\d{3}$"
+          },
+          "ruleVersion": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "targetProfile": {
+            "$ref": "#/$defs/alias"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail",
+              "unknown",
+              "not_applicable",
+              "skipped"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "pass": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fail": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unknown": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "fail",
+          "pass",
+          "ruleId",
+          "ruleVersion",
+          "status",
+          "targetProfile",
+          "unknown"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/evidence"
+      }
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "resource": {
+            "$ref": "#/$defs/key"
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "origin": {
+            "$ref": "#/$defs/origin"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "input",
+              "exclusion",
+              "unsupported"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "reason",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "suppressions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "pattern": "^KT-[A-Z]+-\\d{3}$"
+          },
+          "resource": {
+            "$ref": "#/$defs/key"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "author": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "expires": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "expired",
+              "unused"
+            ]
+          },
+          "matched": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "matched",
+          "reason",
+          "resource",
+          "ruleId",
+          "state"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "baseline": {
+      "type": "object",
+      "properties": {
+        "digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "inputChanged": {
+          "type": "boolean"
+        },
+        "profileChanged": {
+          "type": "boolean"
+        },
+        "ruleVersionChanges": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        },
+        "newFailures": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^kt-[0-9a-f]{24}$"
+          }
+        },
+        "knownFailures": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^kt-[0-9a-f]{24}$"
+          }
+        }
+      },
+      "required": [
+        "digest",
+        "inputChanged",
+        "profileChanged"
+      ],
+      "additionalProperties": false
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "to": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "relation": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "field": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "heuristic"
+            ]
+          },
+          "optional": {
+            "type": "boolean"
+          },
+          "resolution": {
+            "type": "string",
+            "enum": [
+              "bundle",
+              "external",
+              "capability"
+            ]
+          },
+          "evidenceId": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "confidence",
+          "evidenceId",
+          "field",
+          "from",
+          "optional",
+          "relation",
+          "resolution",
+          "to"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 2048
+      }
+    },
+    "extensions": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "assessedAt",
+    "evidence",
+    "findings",
+    "findingsDigest",
+    "input",
+    "kind",
+    "limitations",
+    "policy",
+    "rootCauses",
+    "rules",
+    "schemaVersion",
+    "targets",
+    "tool"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "key": {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "kind": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "namespace": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "group",
+        "kind",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "origin": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "maxLength": 2048,
+          "pattern": "^[^/]",
+          "not": {
+            "pattern": "(^|/)\\.\\.(/|$)"
+          }
+        },
+        "documentIndex": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "itemPath": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "template": {
+          "type": "string",
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "documentIndex",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "coverage": {
+      "type": "string",
+      "enum": [
+        "complete",
+        "partial",
+        "forbidden",
+        "unavailable",
+        "not_served",
+        "not_collected"
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "kubernetes-api",
+            "operator-declaration",
+            "manifest-bundle",
+            "illustrative-example",
+            "server-dry-run"
+          ]
+        },
+        "locator": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "observedAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "toolVersion": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "collectionStatus": {
+          "$ref": "#/$defs/coverage"
+        },
+        "scope": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "redaction": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "targetProfile": {
+          "$ref": "#/$defs/alias"
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        }
+      },
+      "required": [
+        "id",
+        "locator",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "alias": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([a-z0-9._-]{0,61}[a-z0-9])?$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+    },
+    "tool": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "const": "kubetraverse"
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "rulesetVersion": {
+          "type": "string",
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "name",
+        "rulesetVersion",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "pass": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failBlocker": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failWarning": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failInformation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknownBlocker": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknownWarning": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknownInformation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "suppressed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "failBlocker",
+        "failInformation",
+        "failWarning",
+        "pass",
+        "suppressed",
+        "unknownBlocker",
+        "unknownInformation",
+        "unknownWarning"
+      ],
+      "additionalProperties": false
+    },
+    "finding": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^kt-[0-9a-f]{24}$"
+        },
+        "ruleId": {
+          "type": "string",
+          "pattern": "^KT-[A-Z]+-\\d{3}$"
+        },
+        "ruleVersion": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "unknown"
+          ]
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "blocker",
+            "warning",
+            "information"
+          ]
+        },
+        "resource": {
+          "$ref": "#/$defs/key"
+        },
+        "origin": {
+          "$ref": "#/$defs/origin"
+        },
+        "field": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "targetProfile": {
+          "$ref": "#/$defs/alias"
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        },
+        "missingEvidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "minItems": 1
+        },
+        "dependencyPath": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "minItems": 1
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "minItems": 1
+        },
+        "rootCauseId": {
+          "type": "string",
+          "pattern": "^rc-[0-9a-f]{24}$"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "remediation": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        },
+        "suppression": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "maxLength": 2048
+            },
+            "author": {
+              "type": "string",
+              "maxLength": 2048
+            },
+            "expires": {
+              "type": "string",
+              "maxLength": 2048
+            }
+          },
+          "required": [
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "category",
+        "evidenceIds",
+        "field",
+        "id",
+        "message",
+        "outcome",
+        "resource",
+        "ruleId",
+        "ruleVersion",
+        "severity",
+        "targetProfile"
+      ],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "properties": {
+            "evidenceIds": {
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "required": [
+            "missingEvidence"
+          ]
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "unknown"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "missingEvidence"
+            ]
+          }
+        }
+      ]
+    },
+    "target": {
+      "type": "object",
+      "properties": {
+        "profileId": {
+          "$ref": "#/$defs/alias"
+        },
+        "profileOrigin": {
+          "type": "string",
+          "enum": [
+            "observed",
+            "example",
+            "declared"
+          ]
+        },
+        "profileDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "integrityVerified": {
+          "type": "boolean"
+        },
+        "collectedAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "stale": {
+          "type": "boolean"
+        },
+        "coverage": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "enum": [
+              "serverVersion",
+              "apiDiscovery",
+              "storageClasses",
+              "csiDrivers",
+              "volumeSnapshotClasses",
+              "ingressClasses",
+              "gatewayClasses",
+              "runtimeClasses",
+              "namespacePolicies",
+              "nodePlatforms",
+              "resourceQuotas"
+            ]
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/coverage"
+          }
+        },
+        "coverageState": {
+          "$ref": "#/$defs/coverage"
+        },
+        "counts": {
+          "$ref": "#/$defs/counts"
+        },
+        "blockerRootCauses": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "categories": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/counts"
+          }
+        }
+      },
+      "required": [
+        "blockerRootCauses",
+        "categories",
+        "collectedAt",
+        "counts",
+        "coverage",
+        "coverageState",
+        "integrityVerified",
+        "profileDigest",
+        "profileId",
+        "profileOrigin",
+        "stale"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

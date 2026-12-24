@@ -1,0 +1,269 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kubetraverse:schema:validation-report:0.1.0",
+  "title": "KubeTraverse validation report",
+  "description": "Redacted results of explicitly approved server-side dry-run requests.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^0\\.1\\.\\d+$"
+    },
+    "kind": {
+      "const": "ValidationReport"
+    },
+    "tool": {
+      "$ref": "#/$defs/tool"
+    },
+    "profileId": {
+      "$ref": "#/$defs/alias"
+    },
+    "validatedAt": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "serverVersion": {
+      "type": "string",
+      "maxLength": 2048
+    },
+    "namespaces": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 253
+      }
+    },
+    "mode": {
+      "const": "server-dry-run-create"
+    },
+    "inputDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/result"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 2048
+      }
+    }
+  },
+  "required": [
+    "inputDigest",
+    "kind",
+    "limitations",
+    "mode",
+    "namespaces",
+    "profileId",
+    "results",
+    "schemaVersion",
+    "tool",
+    "validatedAt"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "key": {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "kind": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "namespace": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "group",
+        "kind",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "origin": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "maxLength": 2048,
+          "pattern": "^[^/]",
+          "not": {
+            "pattern": "(^|/)\\.\\.(/|$)"
+          }
+        },
+        "documentIndex": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "itemPath": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "template": {
+          "type": "string",
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "documentIndex",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "alias": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([a-z0-9._-]{0,61}[a-z0-9])?$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+    },
+    "tool": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "const": "kubetraverse"
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "rulesetVersion": {
+          "type": "string",
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "name",
+        "rulesetVersion",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "result": {
+      "type": "object",
+      "properties": {
+        "resource": {
+          "$ref": "#/$defs/key"
+        },
+        "origin": {
+          "$ref": "#/$defs/origin"
+        },
+        "objectDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "accepted",
+            "denied",
+            "conflict",
+            "unauthorized",
+            "unsupported",
+            "error",
+            "skipped"
+          ]
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "httpStatus": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "statusReason": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "fieldPaths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        },
+        "mutations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "maxLength": 2048
+              },
+              "change": {
+                "type": "string",
+                "enum": [
+                  "added",
+                  "changed",
+                  "removed"
+                ]
+              },
+              "attribution": {
+                "type": "string",
+                "enum": [
+                  "api-default",
+                  "unattributed"
+                ]
+              }
+            },
+            "required": [
+              "attribution",
+              "change",
+              "path"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "mutationsUnknown": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        }
+      },
+      "required": [
+        "objectDigest",
+        "origin",
+        "outcome",
+        "resource"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

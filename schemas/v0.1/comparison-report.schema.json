@@ -1,0 +1,383 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kubetraverse:schema:comparison-report:0.1.0",
+  "title": "KubeTraverse comparison report",
+  "description": "Semantic differences between two profiles or two assessment reports.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^0\\.1\\.\\d+$"
+    },
+    "kind": {
+      "const": "ComparisonReport"
+    },
+    "tool": {
+      "$ref": "#/$defs/tool"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "profiles",
+        "reports"
+      ]
+    },
+    "before": {
+      "$ref": "#/$defs/side"
+    },
+    "after": {
+      "$ref": "#/$defs/side"
+    },
+    "inputChanged": {
+      "type": "boolean"
+    },
+    "profileChanged": {
+      "type": "boolean"
+    },
+    "ruleVersionChanges": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 2048
+      }
+    },
+    "coverageChanges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "section": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "before": {
+            "$ref": "#/$defs/coverage"
+          },
+          "after": {
+            "$ref": "#/$defs/coverage"
+          }
+        },
+        "required": [
+          "after",
+          "before",
+          "section"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "capabilityChanges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "section": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "changed",
+              "unknown"
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 2048
+            }
+          },
+          "before": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "after": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "beforeEvidence": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "afterEvidence": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "change",
+          "section",
+          "subject"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "findingChanges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "pattern": "^KT-[A-Z]+-\\d{3}$"
+          },
+          "resource": {
+            "$ref": "#/$defs/key"
+          },
+          "field": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "targetProfile": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "transition": {
+            "type": "string",
+            "enum": [
+              "new",
+              "resolved",
+              "unchanged",
+              "changed",
+              "evidence_lost",
+              "evidence_gained",
+              "removed_from_input",
+              "no_longer_applicable",
+              "not_comparable"
+            ]
+          },
+          "beforeId": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "afterId": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "beforeOutcome": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail",
+              "unknown",
+              "not_applicable",
+              "skipped"
+            ]
+          },
+          "afterOutcome": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail",
+              "unknown",
+              "not_applicable",
+              "skipped"
+            ]
+          },
+          "beforeSeverity": {
+            "type": "string",
+            "enum": [
+              "blocker",
+              "warning",
+              "information"
+            ]
+          },
+          "beforeSuppressed": {
+            "type": "boolean"
+          },
+          "afterSuppressed": {
+            "type": "boolean"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "blocker",
+              "warning",
+              "information"
+            ]
+          },
+          "equivalent": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "equivalent",
+          "field",
+          "reason",
+          "resource",
+          "ruleId",
+          "severity",
+          "targetProfile",
+          "transition"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 2048
+      }
+    }
+  },
+  "required": [
+    "after",
+    "before",
+    "capabilityChanges",
+    "coverageChanges",
+    "findingChanges",
+    "inputChanged",
+    "kind",
+    "limitations",
+    "mode",
+    "profileChanged",
+    "schemaVersion",
+    "summary",
+    "tool"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "key": {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "kind": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "namespace": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "group",
+        "kind",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "coverage": {
+      "type": "string",
+      "enum": [
+        "complete",
+        "partial",
+        "forbidden",
+        "unavailable",
+        "not_served",
+        "not_collected"
+      ]
+    },
+    "alias": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([a-z0-9._-]{0,61}[a-z0-9])?$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+    },
+    "tool": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "const": "kubetraverse"
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "rulesetVersion": {
+          "type": "string",
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "name",
+        "rulesetVersion",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "side": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "CapabilityProfile",
+            "AssessmentReport"
+          ]
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "timestamp": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "profileIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/alias"
+          }
+        },
+        "toolVersion": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "rulesetVersion": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "inputDigest": {
+          "$ref": "#/$defs/digest"
+        }
+      },
+      "required": [
+        "digest",
+        "kind",
+        "profileIds",
+        "timestamp",
+        "toolVersion"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
