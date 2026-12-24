@@ -59,6 +59,7 @@ type Limits struct {
 type Config struct {
 	SchemaVersion        string        `json:"schemaVersion"`
 	Kind                 string        `json:"kind"`
+	Mode                 string        `json:"mode"`
 	FailOn               string        `json:"failOn"`
 	UnknownPolicy        string        `json:"unknownPolicy"`
 	MaxEvidenceAge       string        `json:"maxEvidenceAge"`

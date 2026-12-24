@@ -82,9 +82,15 @@ func (w *Workload) Labels() map[string]any {
 }
 
 func (w *Workload) Volumes() []Volume {
+	replaced := map[string]bool{}
+	if w.Object.Key.Kind == "StatefulSet" {
+		for _, raw := range input.List(w.Object.Body, "spec", "volumeClaimTemplates") {
+			replaced[input.String(raw, "metadata", "name")] = true
+		}
+	}
 	var out []Volume
 	for i, raw := range input.List(w.Spec, "volumes") {
-		if body, ok := raw.(map[string]any); ok {
+		if body, ok := raw.(map[string]any); ok && !replaced[input.String(body, "name")] {
 			out = append(out, Volume{Name: input.String(body, "name"), Field: w.Field + "/volumes/" + strconv.Itoa(i), Body: body})
 		}
 	}

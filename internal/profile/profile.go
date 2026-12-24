@@ -118,6 +118,9 @@ func capabilityFacts(p *contract.Profile) []fact {
 		{contract.SectionNamespacePolicies, "namespacePolicies", c.NamespacePolicies.Status, c.NamespacePolicies.EvidenceID},
 		{contract.SectionNodePlatforms, "nodePlatforms", c.NodePlatforms.Status, c.NodePlatforms.EvidenceID},
 		{contract.SectionResourceQuotas, "resourceQuotas", c.ResourceQuotas.Status, c.ResourceQuotas.EvidenceID},
+		{contract.SectionAdmissionPolicies, "admissionPolicies", c.AdmissionPolicies.Status, c.AdmissionPolicies.EvidenceID},
+		{contract.SectionPriorityClasses, "priorityClasses", c.PriorityClasses.Status, c.PriorityClasses.EvidenceID},
+		{contract.SectionControllers, "controllers", c.Controllers.Status, c.Controllers.EvidenceID},
 		{"", "loadBalancer", c.LoadBalancer.Status, c.LoadBalancer.EvidenceID},
 	}
 }
@@ -142,7 +145,8 @@ func Check(p *contract.Profile) error {
 		}
 	}
 	for _, f := range capabilityFacts(p) {
-		if f.status != contract.StatusUnknown && !ids[f.evidenceID] {
+		known := f.status != contract.StatusUnknown && f.status != ""
+		if known && !ids[f.evidenceID] {
 			problems = append(problems, fmt.Sprintf("capability %s refers to an evidence record that does not exist", f.name))
 		}
 		if f.section == "" {
@@ -152,7 +156,6 @@ func Check(p *contract.Profile) error {
 		if !ok {
 			coverage = contract.CoverageNotCollected
 		}
-		known := f.status != contract.StatusUnknown
 		switch {
 		case coverage.Conclusive() && !known:
 			problems = append(problems, fmt.Sprintf("coverage of %s is %s, but the capability is unknown", f.section, coverage))

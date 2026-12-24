@@ -39,6 +39,7 @@ const (
 	RelBackend        Relation = "routes-to-service"
 	RelSelects        Relation = "selects-workload"
 	RelRuntimeClass   Relation = "requests-runtime-class"
+	RelPriorityClass  Relation = "requests-priority-class"
 	RelGoverning      Relation = "governed-by-service"
 	RelScales         Relation = "scales-workload"
 	RelOwner          Relation = "owned-by"
@@ -48,6 +49,12 @@ const (
 	RelSnapshotSource Relation = "snapshots-claim"
 	RelDataSource     Relation = "restores-from"
 	RelCustomAPI      Relation = "requires-api"
+	RelAttributes     Relation = "requests-attributes-class"
+	RelDeviceClass    Relation = "requests-device-class"
+	RelResourceClaim  Relation = "uses-resource-claim"
+	RelVolume         Relation = "binds-volume"
+	RelSecretStore    Relation = "reads-secret-store"
+	RelProducer       Relation = "secret-produced-by"
 )
 
 type Edge struct {
@@ -87,6 +94,7 @@ type Graph struct {
 	incoming map[*input.Object][]int
 	outgoing map[*input.Object][]int
 	workload map[*input.Object]*Workload
+	producer map[string]*input.Object
 }
 
 func Build(b *input.Bundle) *Graph {
@@ -96,6 +104,7 @@ func Build(b *input.Bundle) *Graph {
 		incoming: map[*input.Object][]int{},
 		outgoing: map[*input.Object][]int{},
 		workload: map[*input.Object]*Workload{},
+		producer: map[string]*input.Object{},
 	}
 	g.Objects = append(g.Objects, b.Objects...)
 	sort.SliceStable(g.Objects, func(i, j int) bool {
@@ -107,6 +116,9 @@ func Build(b *input.Bundle) *Graph {
 	})
 	for _, o := range g.Objects {
 		g.index[o.Identity()] = o
+		if secret := producedSecret(o); secret != "" {
+			g.producer[key("", "Secret", o.Key.Namespace, secret).Identity()] = o
+		}
 		group := input.CanonicalGroup(o.Key.Group, o.Key.Kind)
 		g.kinds[group+"|"+o.Key.Kind] = append(g.kinds[group+"|"+o.Key.Kind], o)
 		if w, ok := WorkloadOf(o); ok {
@@ -125,6 +137,7 @@ func Build(b *input.Bundle) *Graph {
 			g.workloadEdges(w)
 		}
 		g.objectEdges(o)
+		g.customEdges(o)
 		g.ownerEdges(o)
 	}
 	g.selectorEdges()
@@ -183,9 +196,51 @@ func key(group, kind, namespace, name string) contract.ResourceKey {
 	return contract.ResourceKey{Group: group, Kind: kind, Namespace: namespace, Name: name}
 }
 
+func producedSecret(o *input.Object) string {
+	name := ""
+	switch o.Key.Group + "/" + o.Key.Kind {
+	case "external-secrets.io/ExternalSecret":
+		name = input.String(o.Body, "spec", "target", "name")
+	case "bitnami.com/SealedSecret":
+	case "cert-manager.io/Certificate":
+		return input.String(o.Body, "spec", "secretName")
+	default:
+		return ""
+	}
+	if name == "" {
+		name = o.Key.Name
+	}
+	return name
+}
+
+func (g *Graph) Producer(k contract.ResourceKey) *input.Object { return g.producer[k.Identity()] }
+
+func (g *Graph) customEdges(o *input.Object) {
+	if o.Key.Group != "external-secrets.io" || o.Key.Kind != "ExternalSecret" {
+		return
+	}
+	name := input.String(o.Body, "spec", "secretStoreRef", "name")
+	if name == "" {
+		return
+	}
+	kind, namespace := input.String(o.Body, "spec", "secretStoreRef", "kind"), o.Key.Namespace
+	if kind == "ClusterSecretStore" {
+		namespace = ""
+	} else {
+		kind = "SecretStore"
+	}
+	g.add(Edge{From: o, To: key("external-secrets.io", kind, namespace, name), Relation: RelSecretStore, Field: "/spec/secretStoreRef"})
+}
+
 func (g *Graph) claimEdges(c Claim) {
+	if c.VolumeName != "" {
+		g.add(Edge{From: c.Object, To: key("", "PersistentVolume", "", c.VolumeName), Relation: RelVolume, Field: strings.TrimSuffix(c.Field, "/spec") + "/spec/volumeName", Via: c.Label})
+	}
 	if c.Mode == ClassNamed {
 		g.add(Edge{From: c.Object, To: key("storage.k8s.io", "StorageClass", "", c.Class), Relation: RelStorageClass, Field: c.ClassField, Via: c.Label})
+	}
+	if name := input.String(c.Spec, "volumeAttributesClassName"); name != "" {
+		g.add(Edge{From: c.Object, To: key("storage.k8s.io", "VolumeAttributesClass", "", name), Relation: RelAttributes, Field: strings.TrimSuffix(c.Field, "/spec") + "/spec/volumeAttributesClassName", Via: c.Label})
 	}
 	for _, source := range []string{"dataSource", "dataSourceRef"} {
 		ref := input.Map(c.Spec, source)
@@ -217,9 +272,15 @@ func (g *Graph) workloadEdges(w *Workload) {
 	if rc := input.String(w.Spec, "runtimeClassName"); rc != "" {
 		g.add(Edge{From: o, To: key("node.k8s.io", "RuntimeClass", "", rc), Relation: RelRuntimeClass, Field: w.Field + "/runtimeClassName"})
 	}
-	for i, raw := range input.List(w.Spec, "imagePullSecrets") {
-		if name := input.String(raw, "name"); name != "" {
-			g.add(Edge{From: o, To: key("", "Secret", ns, name), Relation: RelPullSecret, Field: w.Field + "/imagePullSecrets/" + strconv.Itoa(i) + "/name"})
+	if pc := input.String(w.Spec, "priorityClassName"); pc != "" {
+		g.add(Edge{From: o, To: key("scheduling.k8s.io", "PriorityClass", "", pc), Relation: RelPriorityClass, Field: w.Field + "/priorityClassName"})
+	}
+	g.pullSecretEdges(o, ns, w.Spec, w.Field)
+	for i, raw := range input.List(w.Spec, "resourceClaims") {
+		for member, kind := range map[string]string{"resourceClaimName": "ResourceClaim", "resourceClaimTemplateName": "ResourceClaimTemplate"} {
+			if name := input.String(raw, member); name != "" {
+				g.add(Edge{From: o, To: key("resource.k8s.io", kind, ns, name), Relation: RelResourceClaim, Field: w.Field + "/resourceClaims/" + strconv.Itoa(i) + "/" + member})
+			}
 		}
 	}
 	for _, v := range w.Volumes() {
@@ -236,6 +297,14 @@ func (g *Graph) workloadEdges(w *Workload) {
 			at := c.Field + "/env/" + strconv.Itoa(i) + "/valueFrom"
 			g.reference(o, ns, from, "configMapKeyRef", "name", "ConfigMap", RelConfigMap, at)
 			g.reference(o, ns, from, "secretKeyRef", "name", "Secret", RelSecret, at)
+		}
+	}
+}
+
+func (g *Graph) pullSecretEdges(o *input.Object, ns string, holder any, field string) {
+	for i, raw := range input.List(holder, "imagePullSecrets") {
+		if name := input.String(raw, "name"); name != "" {
+			g.add(Edge{From: o, To: key("", "Secret", ns, name), Relation: RelPullSecret, Field: field + "/imagePullSecrets/" + strconv.Itoa(i) + "/name"})
 		}
 	}
 }
@@ -271,6 +340,8 @@ func (g *Graph) volumeEdges(o *input.Object, ns string, v Volume) {
 func (g *Graph) objectEdges(o *input.Object) {
 	ns := o.Key.Namespace
 	switch input.CanonicalGroup(o.Key.Group, o.Key.Kind) + "|" + o.Key.Kind {
+	case "|ServiceAccount":
+		g.pullSecretEdges(o, ns, o.Body, "")
 	case "networking.k8s.io|Ingress":
 		if class := input.String(o.Body, "spec", "ingressClassName"); class != "" {
 			g.add(Edge{From: o, To: key("networking.k8s.io", "IngressClass", "", class), Relation: RelIngressClass, Field: "/spec/ingressClassName"})
@@ -305,6 +376,10 @@ func (g *Graph) objectEdges(o *input.Object) {
 		if driver := input.String(o.Body, "provisioner"); driver != "" {
 			g.add(Edge{From: o, To: key("storage.k8s.io", "CSIDriver", "", driver), Relation: RelCSIDriver, Field: "/provisioner"})
 		}
+	case "resource.k8s.io|ResourceClaim":
+		g.deviceEdges(o, input.Map(o.Body, "spec"), "/spec")
+	case "resource.k8s.io|ResourceClaimTemplate":
+		g.deviceEdges(o, input.Map(o.Body, "spec", "spec"), "/spec/spec")
 	case "gateway.networking.k8s.io|Gateway":
 		if class := input.String(o.Body, "spec", "gatewayClassName"); class != "" {
 			g.add(Edge{From: o, To: key("gateway.networking.k8s.io", "GatewayClass", "", class), Relation: RelGatewayClass, Field: "/spec/gatewayClassName"})
@@ -319,6 +394,22 @@ func (g *Graph) objectEdges(o *input.Object) {
 	}
 	if o.Key.Group == "gateway.networking.k8s.io" && strings.HasSuffix(o.Key.Kind, "Route") {
 		g.routeEdges(o, ns)
+	}
+}
+
+func (g *Graph) deviceEdges(o *input.Object, spec any, field string) {
+	add := func(request any, at string) {
+		if class := input.String(request, "deviceClassName"); class != "" {
+			g.add(Edge{From: o, To: key("resource.k8s.io", "DeviceClass", "", class), Relation: RelDeviceClass, Field: at + "/deviceClassName"})
+		}
+	}
+	for i, request := range input.List(spec, "devices", "requests") {
+		at := field + "/devices/requests/" + strconv.Itoa(i)
+		add(request, at)
+		add(input.Map(request, "exactly"), at+"/exactly")
+		for j, option := range input.List(request, "firstAvailable") {
+			add(option, at+"/firstAvailable/"+strconv.Itoa(j))
+		}
 	}
 }
 

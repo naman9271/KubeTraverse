@@ -1,6 +1,7 @@
 package input
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -25,12 +26,19 @@ type Options struct {
 	Stdin     io.Reader
 	Limits    Limits
 	RetainRaw bool
+	Files     []File
+}
+
+type File struct {
+	Path    string
+	Content []byte
 }
 
 type loader struct {
 	opts   Options
 	bundle *Bundle
 	total  int64
+	paths  int64
 }
 
 var (
@@ -47,6 +55,9 @@ func Load(ctx context.Context, opts Options) (*Bundle, error) {
 		opts.Limits = DefaultLimits()
 	}
 	l := &loader{opts: opts, bundle: &Bundle{}}
+	if opts.Files != nil {
+		return l.files(ctx)
+	}
 	if opts.Path == "-" {
 		if opts.Stdin == nil {
 			return nil, fail(StdinPath, -1, 0, "standard input is not available")
@@ -86,6 +97,35 @@ func Load(ctx context.Context, opts Options) (*Bundle, error) {
 	}
 	return l.finish(display)
 }
+
+func (l *loader) files(ctx context.Context) (*Bundle, error) {
+	if len(l.opts.Files) > l.opts.Limits.MaxFiles {
+		return nil, fail("input", -1, 0, "the input exceeds the limit of %d manifest files", l.opts.Limits.MaxFiles)
+	}
+	var problems []Diagnostic
+	for _, f := range l.opts.Files {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		format := formatFor(f.Path)
+		if format == "" {
+			format = "auto"
+		}
+		err := l.read(ctx, f.Path, bytes.NewReader(f.Content), format)
+		var invalid *Error
+		if errors.As(err, &invalid) {
+			problems = append(problems, invalid.Diagnostics...)
+		} else if err != nil {
+			return nil, err
+		}
+	}
+	if len(problems) > 0 {
+		return nil, &Error{Diagnostics: problems}
+	}
+	return l.finish("input")
+}
+
+func ManifestName(name string) bool { return formatFor(name) != "" }
 
 func (l *loader) finish(display string) (*Bundle, error) {
 	if len(l.bundle.Objects) == 0 {
@@ -217,14 +257,19 @@ func (l *loader) read(ctx context.Context, display string, r io.Reader, format s
 	if l.total > l.opts.Limits.MaxTotalBytes {
 		return fail(display, -1, 0, "input exceeds the aggregate limit of %d bytes", l.opts.Limits.MaxTotalBytes)
 	}
-	p := &parser{path: display, limits: l.opts.Limits}
+	p := &parser{path: display, limits: l.opts.Limits, paths: l.paths, size: l.total}
 	docs, empty, err := p.parse(ctx, raw, format)
+	l.paths = p.paths
 	if err != nil {
 		return err
 	}
 	before := len(l.bundle.Objects)
 	var problems []Diagnostic
 	for _, d := range docs {
+		if len(l.bundle.Objects) >= l.opts.Limits.MaxObjects {
+			problems = append(problems, fail(display, d.index, d.line, "input exceeds the limit of %d objects", l.opts.Limits.MaxObjects).Diagnostics...)
+			break
+		}
 		err := l.document(display, d)
 		var invalid *Error
 		if errors.As(err, &invalid) {

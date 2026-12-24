@@ -125,10 +125,16 @@ type Error struct {
 	Diagnostics []Diagnostic
 }
 
+const maxShown = 50
+
 func (e *Error) Error() string {
-	lines := make([]string, len(e.Diagnostics))
-	for i, d := range e.Diagnostics {
+	shown := e.Diagnostics[:min(len(e.Diagnostics), maxShown)]
+	lines := make([]string, len(shown), len(shown)+1)
+	for i, d := range shown {
 		lines[i] = d.String()
+	}
+	if more := len(e.Diagnostics) - len(shown); more > 0 {
+		lines = append(lines, fmt.Sprintf("and %d more problems", more))
 	}
 	return strings.Join(lines, "\n")
 }

@@ -31,6 +31,32 @@ type parser struct {
 	limits  Limits
 	nodes   int
 	aliases int
+	paths   int64
+	size    int64
+}
+
+const (
+	maxKeyBytes     = 4096
+	pathsPerByte    = 32
+	minPathsBytes   = 16 << 20
+	maxPathsBytes   = 512 << 20
+	tooManyLongKeys = "the field paths of the document are too long in total"
+)
+
+func (p *parser) remember(lines map[string]int32, at string, line int) error {
+	p.paths += int64(len(at))
+	if p.paths > min(max(p.size*pathsPerByte, minPathsBytes), maxPathsBytes) {
+		return problem(line, tooManyLongKeys)
+	}
+	lines[at] = int32(line)
+	return nil
+}
+
+func (p *parser) below(pointer, key string, line int) (string, error) {
+	if len(key) > maxKeyBytes {
+		return "", problem(line, "a mapping key exceeds the limit of %d bytes", maxKeyBytes)
+	}
+	return pointer + "/" + Escape(key), nil
 }
 
 type parseError struct {
@@ -56,6 +82,8 @@ func (p *parser) parse(ctx context.Context, raw []byte, format string) ([]docume
 		return nil, 0, fail(p.path, -1, 0, "file is not valid UTF-8")
 	}
 	raw = bytes.TrimPrefix(raw, bom)
+	p.size = max(p.size, int64(len(raw)))
+	before := p.paths
 	if format == "json" {
 		return p.parseJSON(ctx, raw)
 	}
@@ -64,7 +92,7 @@ func (p *parser) parse(ctx context.Context, raw []byte, format string) ([]docume
 		if err == nil {
 			return docs, empty, nil
 		}
-		p.nodes, p.aliases = 0, 0
+		p.nodes, p.aliases, p.paths = 0, 0, before
 		if yamlDocs, yamlEmpty, yamlErr := p.parseYAML(ctx, raw); yamlErr == nil {
 			return yamlDocs, yamlEmpty, nil
 		}
@@ -244,7 +272,9 @@ func (c *converter) convert(n *yaml.Node, pointer string, depth int) (any, error
 		out := make([]any, 0, len(n.Content))
 		for i, item := range n.Content {
 			at := pointer + "/" + strconv.Itoa(i)
-			c.lines[at] = int32(item.Line)
+			if err := c.parser.remember(c.lines, at, item.Line); err != nil {
+				return nil, err
+			}
 			v, err := c.convert(item, at, depth+1)
 			if err != nil {
 				return nil, err
@@ -290,8 +320,13 @@ func (c *converter) mapping(n *yaml.Node, pointer string, depth int) (any, error
 		if _, dup := out[key]; dup {
 			return nil, duplicateKey(keyNode.Line, pointer, key)
 		}
-		at := pointer + "/" + Escape(key)
-		c.lines[at] = int32(keyNode.Line)
+		at, err := c.parser.below(pointer, key, keyNode.Line)
+		if err != nil {
+			return nil, err
+		}
+		if err := c.parser.remember(c.lines, at, keyNode.Line); err != nil {
+			return nil, err
+		}
 		v, err := c.convert(valueNode, at, depth+1)
 		if err != nil {
 			return nil, err
@@ -530,12 +565,17 @@ func (r *jsonReader) object(pointer string, depth int) (any, error) {
 		if !ok {
 			return nil, problem(r.at(), "malformed JSON: object keys must be strings")
 		}
-		at := pointer + "/" + Escape(key)
 		line := r.at()
+		at, err := r.parser.below(pointer, key, line)
+		if err != nil {
+			return nil, err
+		}
 		if _, dup := out[key]; dup {
 			return nil, duplicateKey(line, pointer, key)
 		}
-		r.lines[at] = int32(line)
+		if err := r.parser.remember(r.lines, at, line); err != nil {
+			return nil, err
+		}
 		tok, err = r.dec.Token()
 		if err != nil {
 			return nil, r.syntax(err)
@@ -560,7 +600,9 @@ func (r *jsonReader) array(pointer string, depth int) (any, error) {
 			return nil, r.syntax(err)
 		}
 		at := pointer + "/" + strconv.Itoa(len(out))
-		r.lines[at] = int32(r.at())
+		if err := r.parser.remember(r.lines, at, r.at()); err != nil {
+			return nil, err
+		}
 		v, err := r.value(tok, at, depth+1)
 		if err != nil {
 			return nil, err
