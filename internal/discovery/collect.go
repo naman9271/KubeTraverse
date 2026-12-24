@@ -32,15 +32,18 @@ type Options struct {
 	Namespaces    []string
 	IncludeNodes  bool
 	IncludeQuotas bool
-	Require       []contract.Section
-	PageSize      int
-	MaxPages      int
-	MaxItems      int
-	Now           func() time.Time
+
+	IncludeControllers bool
+
+	Require  []contract.Section
+	PageSize int
+	MaxPages int
+	MaxItems int
+	Now      func() time.Time
 }
 
 func (o Options) Policy() safety.Policy {
-	return safety.ReadOnly{Namespaces: o.Namespaces, Nodes: o.IncludeNodes, Quotas: o.IncludeQuotas}
+	return safety.ReadOnly{Namespaces: o.Namespaces, Nodes: o.IncludeNodes, Quotas: o.IncludeQuotas, Controllers: o.IncludeControllers}
 }
 
 type Result struct {
@@ -132,6 +135,7 @@ func Collect(ctx context.Context, client *cluster.Client, opts Options) (*Result
 	p.NamespacePolicies = contract.Capability[[]contract.NamespacePolicy]{Status: unknown, Reason: "no namespace was in the collection scope"}
 	p.NodePlatforms = contract.Capability[contract.NodePlatforms]{Status: unknown, Reason: optional}
 	p.ResourceQuotas = contract.Capability[[]contract.ResourceQuota]{Status: unknown, Reason: optional}
+	p.Controllers = contract.Capability[[]contract.Controller]{Status: unknown, Reason: optional}
 	p.LoadBalancer = contract.Capability[contract.LoadBalancer]{Status: unknown, Reason: "implementation not independently verified"}
 	for _, s := range contract.Sections() {
 		c.profile.Coverage[s] = contract.CoverageNotCollected
@@ -398,6 +402,13 @@ func (c *collector) plan() []task {
 		inventory(c, contract.SectionGatewayClasses, "ev-gateway", "gateway.networking.k8s.io", "gatewayclasses", both, &p.GatewayClasses, gatewayClass, func(a, b contract.GatewayClass) bool { return a.Name < b.Name }),
 		inventory(c, contract.SectionRuntimeClasses, "ev-runtime", "node.k8s.io", "runtimeclasses", v1, &p.RuntimeClasses, runtimeClass, func(a, b contract.RuntimeClass) bool { return a.Name < b.Name }),
 	}
+	tasks = append(tasks,
+		inventory(c, contract.SectionPriorityClasses, "ev-priority", "scheduling.k8s.io", "priorityclasses", v1, &p.PriorityClasses, priorityClass, func(a, b contract.PriorityClass) bool { return a.Name < b.Name }),
+		task{contract.SectionAdmissionPolicies, c.admission},
+	)
+	if c.opts.IncludeControllers {
+		tasks = append(tasks, task{contract.SectionControllers, c.controllers})
+	}
 	if len(c.opts.Namespaces) > 0 {
 		tasks = append(tasks, task{contract.SectionNamespacePolicies, c.namespaces})
 		if c.opts.IncludeQuotas {
@@ -492,7 +503,7 @@ func (c *collector) quotas(ctx context.Context) {
 
 func (c *collector) nodes(ctx context.Context) {
 	const id = "ev-nodes"
-	facts := &nodeFacts{platforms: map[contract.Platform]bool{}, resources: map[string]bool{}, topology: map[string]map[string]bool{}}
+	facts := &nodeFacts{groups: map[string]contract.NodeGroup{}, platforms: map[contract.Platform]bool{}, resources: map[string]bool{}, topology: map[string]map[string]bool{}}
 	out := c.list(ctx, "/api/v1/nodes", facts.visit)
 	switch out.coverage {
 	case contract.CoverageComplete, contract.CoveragePartial:

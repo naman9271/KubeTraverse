@@ -85,6 +85,9 @@ func plural(kind string) string {
 	if strings.HasSuffix(kind, "s") {
 		return strings.ToLower(kind) + "es"
 	}
+	if strings.HasSuffix(kind, "Policy") {
+		return strings.ToLower(strings.TrimSuffix(kind, "y")) + "ies"
+	}
 	return strings.ToLower(kind) + "s"
 }
 

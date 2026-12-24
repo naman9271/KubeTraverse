@@ -159,14 +159,20 @@ var inventoryPath = regexp.MustCompile(`^(` + strings.Join([]string{
 	`/apis/networking\.k8s\.io/v1/ingressclasses`,
 	`/apis/gateway\.networking\.k8s\.io/v1(beta1)?/gatewayclasses`,
 	`/apis/node\.k8s\.io/v1/runtimeclasses`,
+	`/apis/scheduling\.k8s\.io/v1/priorityclasses`,
+	`/apis/admissionregistration\.k8s\.io/v1/(validatingwebhookconfigurations|mutatingwebhookconfigurations|validatingadmissionpolicies|validatingadmissionpolicybindings)`,
 }, "|") + `)$`)
 
 const nodesPath = "/api/v1/nodes"
+
+var controllerPath = regexp.MustCompile(`^(/apis/apps/v1/(deployments|daemonsets|statefulsets)|/api/v1/namespaces/[a-z0-9-]{1,63}/endpoints/[a-z0-9.-]{1,253})$`)
 
 type ReadOnly struct {
 	Namespaces []string
 	Nodes      bool
 	Quotas     bool
+
+	Controllers bool
 }
 
 func (p ReadOnly) Allow(method, path string, query url.Values) error {
@@ -178,7 +184,7 @@ func (p ReadOnly) Allow(method, path string, query url.Values) error {
 			return fmt.Errorf("%w: query parameter is not permitted", ErrBlocked)
 		}
 	}
-	if discoveryPath.MatchString(path) || inventoryPath.MatchString(path) || p.Nodes && path == nodesPath {
+	if discoveryPath.MatchString(path) || inventoryPath.MatchString(path) || p.Nodes && path == nodesPath || p.Controllers && controllerPath.MatchString(path) {
 		return nil
 	}
 	for _, ns := range p.Namespaces {

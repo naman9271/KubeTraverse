@@ -93,7 +93,10 @@ func Profile(t testing.TB, mods ...Mod) *profile.Loaded {
 	})
 	c.ResourceQuotas = observed("ev-quotas", []contract.ResourceQuota{})
 	c.LoadBalancer = contract.Capability[contract.LoadBalancer]{Status: contract.StatusUnknown, Reason: "implementation not independently verified"}
-	for i, id := range []string{"ev-server", "ev-api", "ev-storage", "ev-csi", "ev-snapshot", "ev-ingress", "ev-gateway", "ev-runtime", "ev-namespaces", "ev-nodes", "ev-quotas"} {
+	c.AdmissionPolicies = observed("ev-admission", []contract.AdmissionControl{})
+	c.PriorityClasses = observed("ev-priority", []contract.PriorityClass{{Name: "system-cluster-critical"}, {Name: "system-node-critical"}})
+	c.Controllers = observed("ev-controllers", []contract.Controller{{Name: "local-path-provisioner", Kind: "Deployment", Desired: 1, Ready: 1}, {Name: "traefik", Kind: "Deployment", Desired: 1, Ready: 1}})
+	for i, id := range []string{"ev-server", "ev-api", "ev-storage", "ev-csi", "ev-snapshot", "ev-ingress", "ev-gateway", "ev-runtime", "ev-namespaces", "ev-nodes", "ev-quotas", "ev-admission", "ev-priority", "ev-controllers"} {
 		p.Evidence = append(p.Evidence, contract.EvidenceRecord{ID: id, Source: contract.SourceKubernetesAPI, Locator: string(contract.Sections()[i]), ObservedAt: Collected, ToolVersion: "0.1.0"})
 	}
 	for _, m := range mods {
@@ -141,6 +144,12 @@ func Cover(s contract.Section, c contract.Coverage) Mod {
 			caps.NodePlatforms = contract.Capability[contract.NodePlatforms]{Status: contract.StatusUnknown, EvidenceID: "ev-nodes"}
 		case contract.SectionResourceQuotas:
 			caps.ResourceQuotas = contract.Capability[[]contract.ResourceQuota]{Status: contract.StatusUnknown, EvidenceID: "ev-quotas"}
+		case contract.SectionAdmissionPolicies:
+			caps.AdmissionPolicies = contract.Capability[[]contract.AdmissionControl]{Status: contract.StatusUnknown, EvidenceID: "ev-admission"}
+		case contract.SectionPriorityClasses:
+			caps.PriorityClasses = contract.Capability[[]contract.PriorityClass]{Status: contract.StatusUnknown, EvidenceID: "ev-priority"}
+		case contract.SectionControllers:
+			caps.Controllers = contract.Capability[[]contract.Controller]{Status: contract.StatusUnknown, EvidenceID: "ev-controllers"}
 		case contract.SectionCSIDrivers:
 			caps.CSIDrivers = contract.Capability[[]contract.CSIDriver]{Status: contract.StatusUnknown, EvidenceID: "ev-csi"}
 		}

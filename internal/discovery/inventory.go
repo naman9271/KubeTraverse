@@ -151,9 +151,33 @@ func storageClass(raw json.RawMessage) (contract.StorageClass, error) {
 		ReclaimPolicy        string `json:"reclaimPolicy"`
 		VolumeBindingMode    string `json:"volumeBindingMode"`
 		AllowVolumeExpansion bool   `json:"allowVolumeExpansion"`
+		AllowedTopologies    []struct {
+			MatchLabelExpressions []struct {
+				Key    string   `json:"key"`
+				Values []string `json:"values"`
+			} `json:"matchLabelExpressions"`
+		} `json:"allowedTopologies"`
 	}
 	err := json.Unmarshal(raw, &v)
+	zones := map[string]bool{}
+	open := false
+	for _, term := range v.AllowedTopologies {
+		limited := false
+		for _, e := range term.MatchLabelExpressions {
+			if evidence.ZoneKey(e.Key) {
+				limited = true
+				for _, zone := range e.Values {
+					zones[zone] = true
+				}
+			}
+		}
+		open = open || !limited
+	}
+	if open {
+		zones = nil
+	}
 	return contract.StorageClass{
+		Zones:                cleanSet(zones),
 		Name:                 clean(v.Metadata.Name),
 		Provisioner:          clean(v.Provisioner),
 		Default:              truthy(v.Metadata.Annotations, evidence.AnnotationDefaultStorageClass, evidence.AnnotationDefaultStorageBeta),
@@ -270,6 +294,8 @@ type nodeFacts struct {
 	platforms map[contract.Platform]bool
 	resources map[string]bool
 	topology  map[string]map[string]bool
+	groups    map[string]contract.NodeGroup
+	truncated bool
 }
 
 func (n *nodeFacts) visit(raw json.RawMessage) error {
@@ -277,6 +303,9 @@ func (n *nodeFacts) visit(raw json.RawMessage) error {
 		Metadata struct {
 			Labels map[string]string `json:"labels"`
 		} `json:"metadata"`
+		Spec struct {
+			Taints []contract.Taint `json:"taints"`
+		} `json:"spec"`
 		Status struct {
 			Allocatable map[string]any `json:"allocatable"`
 			NodeInfo    struct {
@@ -295,6 +324,7 @@ func (n *nodeFacts) visit(raw json.RawMessage) error {
 			n.resources[clean(name)] = true
 		}
 	}
+	n.group(v.Metadata.Labels, v.Spec.Taints, v.Status.NodeInfo.OperatingSystem, v.Status.NodeInfo.Architecture, v.Status.Allocatable)
 	for _, key := range evidence.TopologyKeys() {
 		if value, ok := v.Metadata.Labels[key]; ok {
 			if n.topology[key] == nil {
@@ -324,6 +354,7 @@ func (n *nodeFacts) summary() contract.NodePlatforms {
 			out.TopologyKeys = append(out.TopologyKeys, contract.TopologyFact{Key: key, DistinctValues: len(values)})
 		}
 	}
+	out.Groups, out.GroupsTruncated = n.largest(), n.truncated
 	return out
 }
 

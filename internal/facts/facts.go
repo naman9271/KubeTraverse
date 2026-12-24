@@ -3,8 +3,10 @@ package facts
 import (
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
+	"github.com/naman9271/kubetraverse/internal/evidence"
 	"github.com/naman9271/kubetraverse/internal/input"
 	"github.com/naman9271/kubetraverse/pkg/contract"
 )
@@ -71,6 +73,18 @@ func New(p *contract.Profile, now time.Time, maxAge time.Duration) *Target {
 func (t *Target) ID() string { return t.Profile.ProfileID }
 
 func (t *Target) Stale() (bool, string) { return t.stale, t.staleReason }
+
+func (t *Target) Expired(recordedAt string) bool {
+	at, err := time.Parse(time.RFC3339, recordedAt)
+	return err != nil || at.After(t.Now.Add(clockSkew)) || t.MaxAge > 0 && t.Now.Sub(at) > t.MaxAge
+}
+
+func (t *Target) Digest() string {
+	if t.Profile.Integrity == nil {
+		return ""
+	}
+	return t.Profile.Integrity.Digest
+}
 
 func (t *Target) limitations() []string {
 	if t.Profile.Origin == contract.OriginExample {
@@ -171,9 +185,13 @@ func (t *Target) DefaultStorageClasses() ([]contract.StorageClass, Answer) {
 	}
 	var out []contract.StorageClass
 	for _, s := range c.Value {
-		if s.Default {
-			out = append(out, s)
+		if !s.Default {
+			continue
 		}
+		if own := t.overlay(Answer{State: Present, Status: a.Status, Evidence: a.Evidence}, contract.DeclareStorageClass, s.Name); own.State != Present {
+			return nil, own
+		}
+		out = append(out, s)
 	}
 	a.State = Absent
 	if len(out) > 0 {
@@ -192,6 +210,12 @@ func (t *Target) StorageSupport(class string) (accessModes, volumeModes []string
 		return d.AccessModes, d.VolumeModes, a
 	}
 	return nil, nil, a
+}
+
+func (t *Target) CSIDriver(name string) Answer {
+	c := t.Profile.Capabilities.CSIDrivers
+	hit := find(c.Value, func(s contract.CSIDriver) bool { return s.Name == name })
+	return t.inventory(contract.SectionCSIDrivers, c.Status, c.EvidenceID, c.Reason, hit != nil)
 }
 
 func (t *Target) VolumeSnapshotClass(name string) (*contract.VolumeSnapshotClass, Answer) {
@@ -221,9 +245,13 @@ func (t *Target) DefaultIngressClasses() ([]contract.IngressClass, Answer) {
 	}
 	var out []contract.IngressClass
 	for _, s := range c.Value {
-		if s.Default {
-			out = append(out, s)
+		if !s.Default {
+			continue
 		}
+		if own := t.overlay(Answer{State: Present, Status: a.Status, Evidence: a.Evidence}, contract.DeclareIngressClass, s.Name); own.State != Present {
+			return nil, own
+		}
+		out = append(out, s)
 	}
 	a.State = Absent
 	if len(out) > 0 {
@@ -308,6 +336,10 @@ func (t *Target) DeviceResource(name string) Answer {
 	c := t.Profile.Capabilities.NodePlatforms
 	hit := find(c.Value.ExtendedResources, func(s string) bool { return s == name })
 	a := t.inventory(contract.SectionNodePlatforms, c.Status, c.EvidenceID, c.Reason, hit != nil)
+	if a.State == Absent && strings.HasPrefix(name, evidence.HugePages) {
+		a.State, a.Status = Unknown, contract.StatusUnknown
+		a.Missing, a.Reason = []string{"nodePlatforms: huge pages are not collected"}, "huge pages of the nodes are not collected"
+	}
 	return t.overlay(a, contract.DeclareDeviceResource, name)
 }
 
@@ -390,6 +422,10 @@ func (t *Target) API(group, version, kind string) Answer {
 	}
 	if !c.Value.GroupListComplete {
 		a.Missing, a.Reason = []string{"apiDiscovery: group list incomplete"}, "the list of API groups is incomplete"
+		return a
+	}
+	if evidence.BuiltinGroup(group) && t.Profile.Capabilities.ServerVersion.EvidenceID == evidence.SimulationPrefix+string(contract.SectionServerVersion) {
+		a.Missing, a.Reason = []string{"apiDiscovery: APIs added by the simulated release"}, "the simulated release can add APIs that the change set does not list"
 		return a
 	}
 	a.Status, a.State = c.Status, Absent
